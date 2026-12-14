@@ -1281,7 +1281,8 @@ tr:hover td {
   }
 }
 
-#cajaAlertModal {
+#cajaAlertModal,
+#adminPinModal {
   border: none;
   outline: none;
   box-shadow: none;
@@ -1292,11 +1293,13 @@ tr:hover td {
   width: 100%;
   overflow: visible;
 }
-#cajaAlertModal::backdrop {
+#cajaAlertModal::backdrop,
+#adminPinModal::backdrop {
   background: rgba(24, 28, 26, 0.55);
   backdrop-filter: blur(2px);
 }
-#cajaAlertModal[open] .caja-alert-card {
+#cajaAlertModal[open] .caja-alert-card,
+#adminPinModal[open] .caja-alert-card {
   background: var(--md-sys-color-surface-container-lowest, #ffffff);
   color: var(--md-sys-color-on-surface, #181c1a);
   border: 1px solid var(--md-sys-color-outline-variant, #dfdbd4);
