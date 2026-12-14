@@ -17,7 +17,7 @@ export async function refreshTurnoCaja() {
 
   const { data } = await sb
     .from('turnos_caja')
-    .select('id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
+    .select('id,fecha,turno_id,fondo_inicial_mxn,bloqueado_por_admin,turnos(nombre)')
     .eq('estado', 'abierto')
     .order('id', { ascending: false });
 
@@ -53,10 +53,20 @@ export async function refreshTurnoCaja() {
     if (openBox) openBox.style.display = 'none';
     if (activeBox) activeBox.style.display = 'flex';
     if (posWork) posWork.classList.remove('pos-locked');
+    const isAdmin = window.__currentRole === 'administrador';
+    if (isAdmin && !activeTurnoCaja.bloqueado_por_admin) {
+      await sb.from('turnos_caja').update({ bloqueado_por_admin: true }).eq('id', activeTurnoCaja.id);
+      activeTurnoCaja.bloqueado_por_admin = true;
+    }
+    const lockedForOp = !isAdmin && activeTurnoCaja.bloqueado_por_admin;
+    if (posWork) posWork.classList.toggle('pos-locked', lockedForOp);
+
     const tName = activeTurnoCaja.turnos ? activeTurnoCaja.turnos.nombre : 'Fin de semana (8:00-15:00)';
     setPosTurno(tName);
     if (statusEl) {
-      statusEl.textContent = `Turno #${activeTurnoCaja.id} abierto (${tName}) — Fondo inicial: ${fmtMXN(activeTurnoCaja.fondo_inicial_mxn)}`;
+      statusEl.textContent = lockedForOp
+        ? 'Caja en revisión por Administrador — espera un momento.'
+        : `Turno #${activeTurnoCaja.id} abierto (${tName}) — Fondo inicial: ${fmtMXN(activeTurnoCaja.fondo_inicial_mxn)}`;
     }
   }
 }
@@ -133,4 +143,18 @@ export function initCajaHandlers(onChanged) {
       if (onChanged) onChanged();
     };
   }
+}
+
+if (sb) {
+  sb.channel('caja-lock')
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'turnos_caja' }, () => {
+      refreshTurnoCaja();
+    })
+    .subscribe();
+
+  window.addEventListener('beforeunload', () => {
+    if (window.__currentRole === 'administrador' && activeTurnoCaja) {
+      sb.from('turnos_caja').update({ bloqueado_por_admin: false }).eq('id', activeTurnoCaja.id);
+    }
+  });
 }
