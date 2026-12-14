@@ -627,6 +627,7 @@ async function initSession() {
   renderProductosSelect();
   loadCatalogo();
   updateKPIs();
+  renderCrudForm('promociones');
   loadCSV('datos/promociones.csv');
 }
 
