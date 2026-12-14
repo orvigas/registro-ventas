@@ -408,3 +408,7 @@ begin
     execute format('create policy "Acceso publico %s" on public.%I for all to anon, authenticated using (true) with check (true);', t, t);
   end loop;
 end $$;
+
+-- Candado automático de caja cuando un administrador está interviniendo el turno
+alter table public.turnos_caja
+  add column if not exists bloqueado_por_admin boolean not null default false;
