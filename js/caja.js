@@ -1,4 +1,5 @@
 import { sb, fmtMXN } from './supabase.js';
+import { setPosTurno } from './pos.js';
 
 let activeTurnoCaja = null;
 
@@ -31,7 +32,8 @@ export async function refreshTurnoCaja() {
     if (openBox) openBox.style.display = 'none';
     if (activeBox) activeBox.style.display = 'flex';
     if (posWork) posWork.classList.remove('pos-locked');
-    const tName = activeTurnoCaja.turnos ? activeTurnoCaja.turnos.nombre : 'Turno';
+    const tName = activeTurnoCaja.turnos ? activeTurnoCaja.turnos.nombre : 'Fin de semana (8:00-15:00)';
+    setPosTurno(tName);
     if (statusEl) {
       statusEl.textContent = `Turno #${activeTurnoCaja.id} abierto (${tName}) — Fondo inicial: ${fmtMXN(activeTurnoCaja.fondo_inicial_mxn)}`;
     }

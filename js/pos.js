@@ -14,6 +14,12 @@ function calcTotal() {
   return posItems.reduce((s, it) => s + it.precio * it.unidades, 0);
 }
 
+export function setPosTurno(turnoNombre) {
+  if (!turnoNombre) return;
+  posTurno = turnoNombre;
+  renderPosCatalog(posCat);
+}
+
 export async function renderPosMesas() {
   const wrap = document.getElementById('posMesaChips');
   if (!wrap) return;
