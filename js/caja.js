@@ -28,8 +28,6 @@ export async function refreshTurnoCaja() {
 
   const openList = (data || []).filter((t) => {
     if (!isAdmin) return t.usuario_id === myUid;
-    if (activeTurnoCaja && t.id === activeTurnoCaja.id) return true;
-    if (t.usuario_id && t.usuario_id !== myUid && t.bloqueado_por_admin) return false;
     return true;
   });
   const cajaSel = document.getElementById('cajaSelect');
@@ -44,7 +42,7 @@ export async function refreshTurnoCaja() {
     openList.forEach((t) => {
       const opt = document.createElement('option');
       opt.value = String(t.id);
-      opt.textContent = `Turno #${t.id} — ${t.turnos ? t.turnos.nombre : 'Turno'} (${fmtMXN(t.fondo_inicial_mxn)})`;
+      opt.textContent = `Turno #${t.id} — ${t.turnos ? t.turnos.nombre : 'Turno'} (${fmtMXN(t.fondo_inicial_mxn)})${t.bloqueado_por_admin ? ' [En revisión]' : ''}`;
       cajaSel.appendChild(opt);
     });
     if (prevVal && openList.some((t) => String(t.id) === prevVal)) {
