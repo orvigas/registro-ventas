@@ -55,6 +55,7 @@ export async function loadComandasAbiertas(onPaid) {
   list.innerHTML = '';
   data.forEach((c) => {
     const items = (c.comanda_items || []).map((it) => ({
+      id: it.id,
       producto_id: it.producto_id,
       producto_custom: it.producto_custom,
       producto: it.producto_custom || `Producto #${it.producto_id || ''}`,
@@ -74,7 +75,7 @@ export async function loadComandasAbiertas(onPaid) {
         <span class="badge-estado">${estado}</span>
       </div>
       <ul class="comanda-items">
-        ${items.map((i) => `<li>${i.unidades}x ${i.producto} <span>${fmtMXN(i.total)}</span></li>`).join('')}
+        ${items.map((i) => `<li>${i.unidades}x ${i.producto} <span>${fmtMXN(i.total)} <button type="button" class="btn-del-item" data-item-id="${i.id}" title="Eliminar producto" aria-label="Eliminar ${i.producto}" style="margin-left: 6px; border: none; background: transparent; color: var(--md-sys-color-error, #ba1a1a); cursor: pointer; font-weight: 700;">✕</button></span></li>`).join('')}
       </ul>
       <div class="comanda-foot">
         <strong>Total: ${fmtMXN(total)}</strong>
@@ -83,6 +84,15 @@ export async function loadComandasAbiertas(onPaid) {
     `;
 
     const act = card.querySelector('.comanda-actions');
+    card.querySelectorAll('.btn-del-item').forEach((btn) => {
+      btn.onclick = async () => {
+        const ok = await requireAdminPin(window.__currentRole);
+        if (!ok) return;
+        const itemId = Number(btn.dataset.itemId);
+        await sb.from('comanda_items').delete().eq('id', itemId);
+        loadComandasAbiertas(onPaid);
+      };
+    });
     const btnCocina = document.createElement('button');
     btnCocina.type = 'button';
     btnCocina.className = 'btn-row';
