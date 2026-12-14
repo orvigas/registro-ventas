@@ -170,6 +170,16 @@
         </label>
         <div id="cuadreResult" class="cuadre-result">Ingresa el efectivo contado para cuadrar caja.</div>
       </div>
+      <div class="cuadre-box" aria-label="Reporte rápido de merma">
+        <label>Sobrante / Merma (kg)
+          <input type="number" id="mCantidad" min="0.1" step="0.1" placeholder="Ej. 1.5">
+        </label>
+        <label>Motivo
+          <input type="text" id="mMotivo" placeholder="Sobrante cierre domingo" style="width: 210px;">
+        </label>
+        <button type="button" id="mReportBtn" class="btn-secondary">Reportar Merma</button>
+        <span id="mMsg" class="cuadre-result"></span>
+      </div>
     </section>
 
     <section class="panel form-panel" id="crudSection" style="display: none;" aria-label="Gestión CRUD">

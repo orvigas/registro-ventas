@@ -268,6 +268,38 @@ export function initVentasForm(onUpdated) {
   if (cFondo) cFondo.addEventListener('input', updateCuadre);
   if (cContado) cContado.addEventListener('input', updateCuadre);
 
+  const mReportBtn = document.getElementById('mReportBtn');
+  if (mReportBtn) {
+    mReportBtn.addEventListener('click', async () => {
+      const cant = Number(document.getElementById('mCantidad').value);
+      const motivo = document.getElementById('mMotivo').value.trim().replace(/,/g, ';') || 'Sobrante al cierre';
+      const mMsg = document.getElementById('mMsg');
+      if (!Number.isFinite(cant) || cant <= 0) {
+        if (mMsg) { mMsg.textContent = 'Ingresa cantidad > 0'; mMsg.className = 'cuadre-result warn'; }
+        return;
+      }
+      const fecha = (vFecha && vFecha.value) || new Date().toISOString().split('T')[0];
+      const { error } = await sb.from('mermas').insert([{
+        fecha,
+        turno_id: 1,
+        insumo_id: 1,
+        cantidad: cant,
+        unidad: 'kg',
+        costo_unitario_mxn: 293.91,
+        costo_total_merma_mxn: Number((cant * 293.91).toFixed(2)),
+        motivo,
+        notas: 'Reporte rápido operador',
+      }]);
+      if (error) {
+        if (mMsg) { mMsg.textContent = `Error: ${error.message}`; mMsg.className = 'cuadre-result warn'; }
+        return;
+      }
+      document.getElementById('mCantidad').value = '';
+      document.getElementById('mMotivo').value = '';
+      if (mMsg) { mMsg.textContent = `Merma registrada (${cant} kg).`; mMsg.className = 'cuadre-result ok'; }
+    });
+  }
+
   document.querySelectorAll('.btn-quick').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const fecha = (vFecha && vFecha.value) || new Date().toISOString().split('T')[0];
