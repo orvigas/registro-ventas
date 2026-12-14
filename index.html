@@ -284,11 +284,40 @@
       <div id="configMsg" class="form-msg" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="panel form-panel" id="usersAdminSection" style="display: none;" aria-label="Accesos y contraseñas">
+    <section class="panel form-panel" id="usersAdminSection" style="display: none;" aria-label="Gestión de Usuarios">
       <div class="panel-header">
-        <h2 class="panel-title">Accesos y Contraseñas</h2>
+        <h2 class="panel-title">Gestión de Usuarios</h2>
+        <select id="userSelect" class="search-box" style="min-width: 260px;" aria-label="Seleccionar usuario">
+          <option value="">+ Crear nuevo usuario</option>
+        </select>
       </div>
-      <form id="myPassForm" class="venta-form">
+      <form id="userUnifiedForm" class="venta-form">
+        <label>Nombre Completo
+          <input type="text" id="nuNombre" required>
+        </label>
+        <label>Correo
+          <input type="email" id="nuEmail" required>
+        </label>
+        <label>Rol
+          <select id="nuRol" required>
+            <option value="operador">operador</option>
+            <option value="administrador">administrador</option>
+          </select>
+        </label>
+        <label>Contraseña <span id="nuPassHint" style="font-weight:400;">(mín. 6)</span>
+          <input type="password" id="nuPass" minlength="6" required>
+        </label>
+        <label>PIN Admin (6 dígitos)
+          <input type="text" id="nuPin" pattern="\d{6}" maxlength="6" placeholder="123456">
+        </label>
+        <div class="form-actions" style="gap: 0.5rem;">
+          <button type="button" id="userSoftDeleteBtn" class="btn-row danger" style="display: none; min-height: 42px;">Desactivar Usuario</button>
+          <button type="submit" id="userSubmitBtn" class="btn-primary">Crear Usuario</button>
+        </div>
+      </form>
+      <div id="newUserMsg" class="form-msg" role="status" aria-live="polite"></div>
+
+      <form id="myPassForm" class="venta-form" style="border-top: 1px solid var(--border);">
         <label>Mi Nueva Contraseña (mín. 6 caracteres)
           <input type="password" id="myNewPass" minlength="6" required placeholder="••••••••">
         </label>
@@ -297,31 +326,6 @@
         </div>
       </form>
       <div id="myPassMsg" class="form-msg" role="status" aria-live="polite"></div>
-
-      <form id="newUserForm" class="venta-form" style="border-top: 1px solid var(--border);">
-        <label>Nombre Completo
-          <input type="text" id="nuNombre" required>
-        </label>
-        <label>Correo
-          <input type="email" id="nuEmail" required>
-        </label>
-        <label>Contraseña
-          <input type="password" id="nuPass" minlength="6" required>
-        </label>
-        <label>Rol
-          <select id="nuRol" required>
-            <option value="operador">operador</option>
-            <option value="administrador">administrador</option>
-          </select>
-        </label>
-        <label>PIN Admin (6 dígitos, opcional)
-          <input type="text" id="nuPin" pattern="\d{6}" maxlength="6" placeholder="123456">
-        </label>
-        <div class="form-actions">
-          <button type="submit" class="btn-primary">Crear Usuario</button>
-        </div>
-      </form>
-      <div id="newUserMsg" class="form-msg" role="status" aria-live="polite"></div>
     </section>
 
     <section class="panel">

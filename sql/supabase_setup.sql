@@ -365,3 +365,7 @@ alter table public.perfiles_usuarios
 update public.perfiles_usuarios
 set pin_admin = '123456'
 where rol = 'administrador' and pin_admin is null;
+
+-- Soft delete para usuarios
+alter table public.perfiles_usuarios
+  add column if not exists activo boolean not null default true;
