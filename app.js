@@ -422,9 +422,30 @@ const logoutBtn = document.getElementById('logoutBtn');
 const loginForm = document.getElementById('loginForm');
 const loginMsg = document.getElementById('loginMsg');
 
+const SESSION_KEY = 'birria_session';
+const APP_USERS = [
+  {
+    email: 'orvigas@gmail.com',
+    nombre: 'Orlando Villegas',
+    rol: 'administrador',
+    hash: '000abec0e19a13ceb58ca79f9dc3b9511bfbb62f90e7420219837b572bcaf409',
+  },
+  {
+    email: 'dovg.samantha@gmail.com',
+    nombre: 'Samantha Gutierrez',
+    rol: 'operador',
+    hash: '3fa5c609dc1010df01d7e702c5deec1e2a581cce1a6af7eb0a855d06da53ec51',
+  },
+];
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function initSession() {
-  if (!sb) return;
-  const { data: { session } } = await sb.auth.getSession();
+  const raw = sessionStorage.getItem(SESSION_KEY);
+  const session = raw ? JSON.parse(raw) : null;
   if (!session) {
     if (loginSection) loginSection.style.display = 'flex';
     if (appMain) appMain.style.display = 'none';
@@ -432,15 +453,7 @@ async function initSession() {
     return;
   }
 
-  const { data: perfil } = await sb
-    .from('perfiles_usuarios')
-    .select('nombre,rol')
-    .eq('id', session.user.id)
-    .single();
-
-  const rol = perfil ? perfil.rol : 'operador';
-  const nombre = perfil ? perfil.nombre : session.user.email;
-
+  const { rol, nombre } = session;
   if (loginSection) loginSection.style.display = 'none';
   if (appMain) appMain.style.display = 'block';
   if (userBar) userBar.style.display = 'flex';
@@ -460,20 +473,22 @@ if (loginForm) {
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (loginMsg) { loginMsg.textContent = 'Verificando...'; loginMsg.className = 'form-msg'; }
-    const email = document.getElementById('loginEmail').value.trim();
+    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) {
+    const passHash = await sha256(password);
+    const user = APP_USERS.find((u) => u.email === email && u.hash === passHash);
+    if (!user) {
       if (loginMsg) { loginMsg.textContent = 'Correo o contraseña incorrectos.'; loginMsg.className = 'form-msg error'; }
       return;
     }
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email, nombre: user.nombre, rol: user.rol }));
     initSession();
   });
 }
 
 if (logoutBtn) {
-  logoutBtn.addEventListener('click', async () => {
-    await sb.auth.signOut();
+  logoutBtn.addEventListener('click', () => {
+    sessionStorage.removeItem(SESSION_KEY);
     initSession();
   });
 }
