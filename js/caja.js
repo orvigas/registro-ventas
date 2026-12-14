@@ -59,9 +59,11 @@ export async function refreshTurnoCaja() {
   }
 
   if (isAdmin) {
-    activeTurnoCaja = activeTurnoCaja
-      ? openList.find((t) => t.id === activeTurnoCaja.id) || null
-      : openList.find((t) => t.usuario_id === myUid) || null;
+    const savedId = activeTurnoCaja ? activeTurnoCaja.id : Number(sessionStorage.getItem('adminActiveTurnoId') || 0);
+    activeTurnoCaja = (savedId && (data || []).find((t) => t.id === savedId))
+      || openList.find((t) => t.usuario_id === myUid)
+      || null;
+    if (activeTurnoCaja) sessionStorage.setItem('adminActiveTurnoId', String(activeTurnoCaja.id));
   } else {
     activeTurnoCaja = openList.length > 0 ? openList[0] : null;
   }
@@ -114,7 +116,10 @@ export function initCajaHandlers(onChanged) {
           .select('*')
           .eq('id', Number(selId))
           .single();
-        if (data) activeTurnoCaja = data;
+        if (data) {
+          activeTurnoCaja = data;
+          if (window.__currentRole === 'administrador') sessionStorage.setItem('adminActiveTurnoId', String(data.id));
+        }
         await refreshTurnoCaja();
         if (onChanged) onChanged();
         return;
@@ -163,6 +168,7 @@ export function initCajaHandlers(onChanged) {
         await sb.from('turnos_caja').update({ bloqueado_por_admin: false }).eq('id', activeTurnoCaja.id);
       }
       activeTurnoCaja = null;
+      sessionStorage.removeItem('adminActiveTurnoId');
       await refreshTurnoCaja();
       if (onChanged) onChanged();
     };
@@ -196,6 +202,7 @@ export function initCajaHandlers(onChanged) {
         cerrado_en: new Date().toISOString(),
       }).eq('id', activeTurnoCaja.id);
       if (error) return window.alert(`Error al cerrar caja: ${error.message}`);
+      sessionStorage.removeItem('adminActiveTurnoId');
       document.getElementById('cajaEfectivoCierre').value = '';
       await refreshTurnoCaja();
       if (onChanged) onChanged();
@@ -215,10 +222,4 @@ if (sb) {
     const sec = document.getElementById('cajaTurnoSection');
     if (sec && sec.style.display !== 'none') refreshTurnoCaja();
   }, 3000);
-
-  window.addEventListener('beforeunload', () => {
-    if (window.__currentRole === 'administrador' && activeTurnoCaja) {
-      sb.from('turnos_caja').update({ bloqueado_por_admin: false }).eq('id', activeTurnoCaja.id);
-    }
-  });
 }
