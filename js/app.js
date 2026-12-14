@@ -524,6 +524,23 @@ async function updateKPIs() {
       peFill.classList.toggle('ok', ventaSem >= pe);
       peText.textContent = `(${mondayIso} al ${sundayIso}) ${fmtMXN(ventaSem)} / ${fmtMXN(pe)} (${pct.toFixed(0)}%)`;
 
+      const bannerText = document.getElementById('promoBannerText');
+      if (bannerText) {
+        const dow = now.getDay(); // 0=Dom, 1=Lun, 2..5=Mar..Vie, 6=Sab
+        const hr = now.getHours() + now.getMinutes() / 60;
+        if (dow === 0 && hr >= 13.5) {
+          bannerText.textContent = 'Domingo cierre: impulsa "Promo: Cierre Sin Merma ($105)" y "Paquete Familiar 10 Tacos ($270)" para liquidar carne cocida.';
+        } else if (dow === 0 || dow === 6) {
+          bannerText.textContent = pct < 50
+            ? 'Fin de semana (meta <50%): prioriza "Paquete Familiar 6 Quesabirrias ($295)" y "Paquete Familiar 10 Tacos ($270)" para subir ticket.'
+            : 'Fin de semana: promueve "Combo Pareja Birriera ($190)" (50.5% margen) para maximizar utilidad.';
+        } else if (dow >= 2 && dow <= 5) {
+          bannerText.textContent = 'Martes a Viernes: ofrece "Promo: Trío de Molotes ($85)" y "Combo Entre Semana ($75)" para diluir empaque y atraer tráfico.';
+        } else {
+          bannerText.textContent = 'Lunes de planeación: revisa tu avance semanal y prepara la compra de carne según si es quincena o semana normal.';
+        }
+      }
+
       const topBody = document.getElementById('topProductosBody');
       if (topBody) {
         const porProd = {};
