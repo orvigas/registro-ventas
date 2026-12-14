@@ -251,74 +251,120 @@ tr:hover td {
 
 .form-panel {
   margin-bottom: 1.75rem;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(24, 28, 26, 0.08);
 }
 
 .panel-title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .venta-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 0.9rem;
-  padding: 1.15rem 1.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 1.1rem;
+  padding: 1.25rem 1.5rem 1rem;
 }
 
 .venta-form label {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  font-size: 0.85rem;
+  gap: 0.35rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--muted);
+  letter-spacing: 0.02em;
 }
 
 .venta-form input,
 .venta-form select {
-  padding: 0.5rem 0.7rem;
-  border: 1px solid var(--border);
+  height: 44px;
+  padding: 0 0.85rem;
+  border: 1.5px solid #c4bfb6;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--text);
   background: var(--surface);
   font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.venta-form input:focus,
+.venta-form select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(158, 42, 22, 0.14);
 }
 
 .form-actions {
   display: flex;
   align-items: flex-end;
+  grid-column: span 4;
+  justify-content: flex-end;
+  padding-top: 0.25rem;
 }
 
 .btn-primary,
 .btn-secondary {
-  padding: 0.55rem 1rem;
-  border-radius: 8px;
+  height: 42px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
 .btn-primary {
   background: var(--accent);
   color: #ffffff;
-  width: 100%;
+  min-width: 170px;
+  box-shadow: 0 2px 6px rgba(158, 42, 22, 0.28);
 }
 
 .btn-primary:hover {
   background: var(--accent-hover);
+  box-shadow: 0 4px 10px rgba(158, 42, 22, 0.35);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
 }
 
 .btn-secondary {
-  background: var(--bg);
-  color: var(--text);
-  border-color: var(--border);
+  background: var(--surface);
+  color: var(--accent);
+  border-color: #d8cfc4;
 }
 
 .btn-secondary:hover {
-  background: var(--surface-alt);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 900px) {
+  .venta-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form-actions {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .venta-form {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+  .form-actions {
+    grid-column: span 1;
+  }
+  .btn-primary {
+    width: 100%;
+  }
 }
 
 .form-msg {
