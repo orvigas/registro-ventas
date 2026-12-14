@@ -983,3 +983,69 @@ async function syncOfflineQueue() {
   }
 }
 window.addEventListener('online', syncOfflineQueue);
+
+if (ventaForm) {
+  const formMsg = document.getElementById('formMsg');
+  const setFormMsg = (text, type) => {
+    if (!formMsg) return;
+    formMsg.textContent = text;
+    formMsg.className = `form-msg ${type}`;
+  };
+
+  ventaForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fecha = vFecha.value;
+    const hoy = new Date().toISOString().split('T')[0];
+    const unidades = Number(document.getElementById('vUnidades').value);
+    const precio = Number(vPrecio.value);
+    const empaque = Number(document.getElementById('vEmpaque').value);
+    const notas = document.getElementById('vNotas').value.trim().replace(/,/g, ';');
+    const esOtro = vProducto.value === '__otro__';
+    const productoNombre = esOtro
+      ? (vOtroNombre ? vOtroNombre.value.trim().replace(/,/g, ';') : '')
+      : vProducto.value;
+
+    if (!fecha || fecha > hoy) return setFormMsg('La fecha es obligatoria y no puede ser futura.', 'error');
+    if (!Number.isInteger(unidades) || unidades < 1 || unidades > 1000) return setFormMsg('Unidades entre 1 y 1000.', 'error');
+    if (!Number.isFinite(precio) || precio <= 0) return setFormMsg('El precio debe ser mayor a $0.', 'error');
+    if (!Number.isFinite(empaque) || empaque < 0) return setFormMsg('El empaque no puede ser negativo.', 'error');
+    if (esOtro && !productoNombre) return setFormMsg('Escribe el nombre del producto.', 'error');
+
+    const turnoNombre = vTurno.value;
+    const turno_id = turnoNombre.includes('Fin') ? 1 : 2;
+    const metodoNombre = document.getElementById('vMetodo').value;
+    const metodo_pago_id = metodoNombre === 'Transferencia' ? 2 : 1;
+    const catProd = !esOtro ? catalogoProductos.find((p) => p.nombre === productoNombre && p.turno === turnoNombre) : null;
+
+    const payload = {
+      fecha,
+      turno_id,
+      producto_id: catProd ? catProd.id : null,
+      producto_custom: catProd ? null : productoNombre,
+      unidades_vendidas: unidades,
+      precio_venta_mxn: precio,
+      costo_empaque_unitario_mxn: empaque,
+      metodo_pago_id,
+      notas: notas || 'Captura web',
+    };
+
+    if (!navigator.onLine) {
+      const q = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+      q.push(payload);
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+      return setFormMsg('Sin internet: venta guardada en cola offline.', 'ok');
+    }
+
+    const { error } = editingExtraIdx
+      ? await sb.from('ventas_turno').update(payload).eq('id', editingExtraIdx)
+      : await sb.from('ventas_turno').insert([payload]);
+
+    if (error) return setFormMsg(`Error al guardar: ${error.message}`, 'error');
+    editingExtraIdx = null;
+    document.getElementById('vNotas').value = '';
+    setFormMsg('Venta guardada en Supabase.', 'ok');
+    if (diaFiltro) diaFiltro.value = fecha;
+    loadVentasDiaView();
+    updateKPIs();
+  });
+}
