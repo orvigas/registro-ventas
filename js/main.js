@@ -194,10 +194,8 @@ tabs.forEach((tab) => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     const isDia = tab.dataset.view === 'ventas-dia';
-    const analyticsSection = document.getElementById('analyticsSection');
     const posWorkspace = document.getElementById('posWorkspace');
     const comandasSection = document.getElementById('comandasSection');
-    if (analyticsSection) analyticsSection.style.display = isDia ? 'none' : 'block';
     if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
     if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
     if (ventaFormSection) ventaFormSection.style.display = isDia ? 'block' : 'none';
