@@ -4,6 +4,7 @@ import { renderProductosSelect, loadCatalogo, loadMesasSelect, loadVentasDiaView
 import { loadComandasAbiertas } from './comandas.js';
 import { initPos, renderPosMesas } from './pos.js';
 import { loadConfigForm, loadMesasDropdown, initMesasUnified } from './config.js';
+import { refreshTurnoCaja, initCajaHandlers } from './caja.js';
 import { initUsersAdmin, loadUsersDropdown } from './users-admin.js';
 
 const tabs = document.querySelectorAll('.tabs .tab');
@@ -219,6 +220,9 @@ tabs.forEach((tab) => {
       loadMesasDropdown();
     }
     const posWorkspace = document.getElementById('posWorkspace');
+    const cajaTurnoSection = document.getElementById('cajaTurnoSection');
+    if (cajaTurnoSection) cajaTurnoSection.style.display = isDia ? 'block' : 'none';
+    if (isDia) refreshTurnoCaja();
     const comandasSection = document.getElementById('comandasSection');
     if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
     if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
@@ -335,6 +339,7 @@ async function initSession() {
   initCarneCalc();
   initVentasForm(updateKPIs);
   initMesasUnified();
+  initCajaHandlers(updateKPIs);
   initUsersAdmin(() => loadCSV('datos/perfiles_usuarios.csv'));
   initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
   renderProductosSelect();

@@ -1198,6 +1198,24 @@ tr:hover td {
   color: var(--accent);
 }
 
+.caja-bar {
+  padding: 0.85rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.caja-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.pos-locked {
+  opacity: 0.45;
+  pointer-events: none;
+  user-select: none;
+}
+
 .footer {
   padding: 1.75rem 1.25rem 2.25rem;
   text-align: center;

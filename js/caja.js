@@ -1,0 +1,100 @@
+import { sb, fmtMXN } from './supabase.js';
+
+let activeTurnoCaja = null;
+
+export function getActiveTurnoCaja() {
+  return activeTurnoCaja;
+}
+
+export async function refreshTurnoCaja() {
+  const sec = document.getElementById('cajaTurnoSection');
+  const openBox = document.getElementById('cajaOpenBox');
+  const activeBox = document.getElementById('cajaActiveBox');
+  const statusEl = document.getElementById('cajaStatusText');
+  const posWork = document.getElementById('posWorkspace');
+  if (!sec || !sb) return;
+
+  const { data } = await sb
+    .from('turnos_caja')
+    .select('id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
+    .eq('estado', 'abierto')
+    .order('id', { ascending: false })
+    .limit(1);
+
+  activeTurnoCaja = data && data.length > 0 ? data[0] : null;
+
+  if (!activeTurnoCaja) {
+    if (openBox) openBox.style.display = 'flex';
+    if (activeBox) activeBox.style.display = 'none';
+    if (posWork) posWork.classList.add('pos-locked');
+  } else {
+    if (openBox) openBox.style.display = 'none';
+    if (activeBox) activeBox.style.display = 'flex';
+    if (posWork) posWork.classList.remove('pos-locked');
+    const tName = activeTurnoCaja.turnos ? activeTurnoCaja.turnos.nombre : 'Turno';
+    if (statusEl) {
+      statusEl.textContent = `Turno #${activeTurnoCaja.id} abierto (${tName}) — Fondo inicial: ${fmtMXN(activeTurnoCaja.fondo_inicial_mxn)}`;
+    }
+  }
+}
+
+export function initCajaHandlers(onChanged) {
+  const btnAbrir = document.getElementById('btnAbrirCaja');
+  const btnGasto = document.getElementById('btnGastoTurno');
+  const btnCerrar = document.getElementById('btnCerrarCaja');
+
+  if (btnAbrir) {
+    btnAbrir.onclick = async () => {
+      const fondo = Number(document.getElementById('cajaFondoIni').value) || 0;
+      const turno_id = Number(document.getElementById('cajaTurnoSel').value) || 1;
+      const { data: { session } } = await sb.auth.getSession();
+      const usuario_id = session ? session.user.id : null;
+      const { error } = await sb.from('turnos_caja').insert([{
+        usuario_id,
+        fecha: new Date().toISOString().split('T')[0],
+        turno_id,
+        fondo_inicial_mxn: fondo,
+        estado: 'abierto',
+      }]);
+      if (error) return window.alert(`Error al abrir caja: ${error.message}`);
+      await refreshTurnoCaja();
+      if (onChanged) onChanged();
+    };
+  }
+
+  if (btnGasto) {
+    btnGasto.onclick = async () => {
+      if (!activeTurnoCaja) return;
+      const concepto = document.getElementById('gastoTurnoConcepto').value.trim();
+      const monto = Number(document.getElementById('gastoTurnoMonto').value);
+      if (!concepto || !Number.isFinite(monto) || monto <= 0) return;
+      const { error } = await sb.from('gastos_turno').insert([{
+        turno_caja_id: activeTurnoCaja.id,
+        concepto,
+        monto_mxn: monto,
+      }]);
+      if (error) return window.alert(`Error: ${error.message}`);
+      document.getElementById('gastoTurnoConcepto').value = '';
+      document.getElementById('gastoTurnoMonto').value = '';
+      window.alert(`Gasto de turno registrado (${fmtMXN(monto)}).`);
+      if (onChanged) onChanged();
+    };
+  }
+
+  if (btnCerrar) {
+    btnCerrar.onclick = async () => {
+      if (!activeTurnoCaja) return;
+      const contado = Number(document.getElementById('cajaEfectivoCierre').value);
+      if (!Number.isFinite(contado) || contado < 0) return window.alert('Ingresa el efectivo contado al cierre.');
+      const { error } = await sb.from('turnos_caja').update({
+        estado: 'cerrado',
+        efectivo_cierre_mxn: contado,
+        cerrado_en: new Date().toISOString(),
+      }).eq('id', activeTurnoCaja.id);
+      if (error) return window.alert(`Error al cerrar caja: ${error.message}`);
+      document.getElementById('cajaEfectivoCierre').value = '';
+      await refreshTurnoCaja();
+      if (onChanged) onChanged();
+    };
+  }
+}

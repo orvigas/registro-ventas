@@ -122,6 +122,26 @@
       </article>
     </section>
 
+    <section id="cajaTurnoSection" class="panel caja-bar" style="display: none;" aria-label="Control de turno y caja">
+      <div id="cajaOpenBox" class="caja-row" style="display: none;">
+        <strong>Turno cerrado:</strong> Debes abrir caja para tomar pedidos o cobrar.
+        <select id="cajaTurnoSel" class="search-box" style="min-width: 180px;">
+          <option value="1">Fin de semana (8:00-15:00)</option>
+          <option value="2">Martes a Viernes</option>
+        </select>
+        <input type="number" id="cajaFondoIni" class="search-box" style="min-width: 130px;" min="0" step="10" value="500" placeholder="Fondo inicial ($)">
+        <button type="button" id="btnAbrirCaja" class="btn-primary">Abrir Turno / Caja</button>
+      </div>
+      <div id="cajaActiveBox" class="caja-row" style="display: none;">
+        <strong id="cajaStatusText" style="color: var(--md-sys-color-success);">Turno abierto</strong>
+        <input type="text" id="gastoTurnoConcepto" class="search-box" style="min-width: 150px;" placeholder="Gasto turno (ej. Hielo)">
+        <input type="number" id="gastoTurnoMonto" class="search-box" style="min-width: 100px;" min="1" step="0.5" placeholder="Monto ($)">
+        <button type="button" id="btnGastoTurno" class="btn-secondary">Registrar Gasto</button>
+        <input type="number" id="cajaEfectivoCierre" class="search-box" style="min-width: 130px;" min="0" step="0.5" placeholder="Efectivo cierre ($)">
+        <button type="button" id="btnCerrarCaja" class="btn-row danger" style="min-height: 40px;">Cerrar Turno</button>
+      </div>
+    </section>
+
     <section id="posWorkspace" class="pos-workspace" style="display: none;" aria-label="Punto de Venta">
       <div class="pos-catalog">
         <div class="pos-cat-bar">
