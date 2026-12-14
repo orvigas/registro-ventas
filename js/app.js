@@ -873,15 +873,21 @@ if (loginForm) {
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (loginMsg) { loginMsg.textContent = 'Verificando...'; loginMsg.className = 'form-msg'; }
-    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-    const password = document.getElementById('loginPassword').value;
-    const passHash = await sha256(password);
-    const user = APP_USERS.find((u) => u.email === email && u.hash === passHash);
-    if (!user) {
-      if (loginMsg) { loginMsg.textContent = 'Correo o contraseña incorrectos.'; loginMsg.className = 'form-msg error'; }
-      return;
+    try {
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        if (loginMsg) { loginMsg.textContent = `Error: ${error.message}`; loginMsg.className = 'form-msg error'; }
+        return;
+      }
+      if (loginMsg) loginMsg.textContent = '';
+      await initSession();
+    } catch (err) {
+      if (loginMsg) { loginMsg.textContent = `Error: ${err.message}`; loginMsg.className = 'form-msg error'; }
     }
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email, nombre: user.nombre, rol: user.rol }));
+  });
+}
     const tipoSemanaSelect = document.getElementById('tipoSemanaSelect');
 const carneCalcBody = document.getElementById('carneCalcBody');
 if (tipoSemanaSelect && carneCalcBody) {
