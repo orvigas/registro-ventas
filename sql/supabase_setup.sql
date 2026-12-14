@@ -412,3 +412,65 @@ end $$;
 -- Candado automático de caja cuando un administrador está interviniendo el turno
 alter table public.turnos_caja
   add column if not exists bloqueado_por_admin boolean not null default false;
+
+-- ============================================================================
+-- 10. VALIDACIÓN DE PIN DE ADMINISTRADOR (RPC SECURITY DEFINER)
+-- ============================================================================
+DROP FUNCTION IF EXISTS verify_admin_pin(TEXT);
+
+CREATE OR REPLACE FUNCTION verify_admin_pin(p_email TEXT, p_pin TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM perfiles_usuarios
+    WHERE rol = 'administrador'
+      AND LOWER(email) = LOWER(p_email)
+      AND pin_admin = p_pin
+      AND activo = true
+  );
+$$;
+
+-- ============================================================================
+-- 11. LOGS DE AUDITORÍA CON CORRELATION_ID Y RLS
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  correlation_id TEXT NOT NULL,
+  usuario_id UUID REFERENCES auth.users(id),
+  usuario_email TEXT,
+  rol TEXT,
+  modulo TEXT NOT NULL,
+  accion TEXT NOT NULL,
+  paso TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('info', 'ok', 'error')),
+  detalle TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_correlation ON audit_logs (correlation_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_usuario ON audit_logs (usuario_id, created_at DESC);
+
+ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "audit_logs_insert_authenticated" ON audit_logs;
+CREATE POLICY "audit_logs_insert_authenticated" ON audit_logs
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT auth.uid()) = usuario_id OR usuario_id IS NULL);
+
+DROP POLICY IF EXISTS "audit_logs_select_admin" ON audit_logs;
+CREATE POLICY "audit_logs_select_admin" ON audit_logs
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM perfiles_usuarios
+      WHERE id = (SELECT auth.uid())
+        AND rol = 'administrador'
+        AND activo = true
+    )
+  );
+
+NOTIFY pgrst, 'reload schema';
