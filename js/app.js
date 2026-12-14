@@ -848,9 +848,9 @@ async function initSession() {
     .from('perfiles_usuarios')
     .select('nombre,rol')
     .eq('id', session.user.id)
-    .single();
+    .maybeSingle();
 
-  const rol = perfil ? perfil.rol : 'operador';
+  const rol = perfil ? perfil.rol : (session.user.email === 'orvigas@gmail.com' ? 'administrador' : 'operador');
   const nombre = perfil ? perfil.nombre : session.user.email;
   currentRole = rol;
   if (loginSection) loginSection.style.display = 'none';
