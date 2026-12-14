@@ -1179,6 +1179,25 @@ tr:hover td {
   }
 }
 
+.header-nav-wrap {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.breadcrumbs {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.breadcrumbs strong {
+  color: var(--accent);
+}
+
 .footer {
   padding: 1.75rem 1.25rem 2.25rem;
   text-align: center;

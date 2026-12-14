@@ -26,6 +26,18 @@
         <button type="button" id="logoutBtn" class="btn-secondary btn-logout">Cerrar sesión</button>
       </div>
     </div>
+    <div id="headerNavWrap" class="container header-nav-wrap" style="display: none;">
+      <nav class="tabs" role="tablist" aria-label="Módulos del sistema">
+        <button class="tab active" data-view="ventas-dia" role="tab">1. Pedidos y Caja</button>
+        <button class="tab" data-file="datos/promociones.csv" role="tab">2. Catálogo y Promos</button>
+        <button class="tab admin-only" data-file="datos/insumos.csv" role="tab">3. Inventario</button>
+        <button class="tab admin-only" data-file="datos/mermas.csv" role="tab">4. Mermas</button>
+        <button class="tab admin-only" data-file="datos/gastos_operativos.csv" role="tab">5. Gastos</button>
+        <button class="tab" data-file="datos/ventas_turno.csv" role="tab">6. Reportes</button>
+        <button class="tab admin-only" data-file="datos/mesas.csv" role="tab">7. Configuración</button>
+        <button class="tab admin-only" data-file="datos/perfiles_usuarios.csv" role="tab">8. Usuarios</button>
+      </nav>
+    </div>
   </header>
 
   <section id="loginSection" class="container login-wrap">
@@ -47,6 +59,9 @@
   </section>
 
   <main class="container" id="appMain" style="display: none;">
+    <nav class="breadcrumbs" aria-label="Ruta actual">
+      <span>Inicio</span> <span aria-hidden="true">›</span> <strong id="breadcrumbCurrent">1. Pedidos y Caja</strong>
+    </nav>
     <section id="promoBanner" class="promo-banner" aria-label="Recomendación del día">
       <strong id="promoBannerTitle">Sugerencia del día:</strong>
       <span id="promoBannerText">Calculando recomendación...</span>
@@ -316,16 +331,6 @@
 
     <section class="panel">
       <div class="panel-header">
-        <nav class="tabs" role="tablist" aria-label="Módulos del sistema">
-          <button class="tab active" data-view="ventas-dia" role="tab">1. Pedidos y Caja</button>
-          <button class="tab" data-file="datos/promociones.csv" role="tab">2. Catálogo y Promos</button>
-          <button class="tab admin-only" data-file="datos/insumos.csv" role="tab">3. Inventario</button>
-          <button class="tab admin-only" data-file="datos/mermas.csv" role="tab">4. Mermas</button>
-          <button class="tab admin-only" data-file="datos/gastos_operativos.csv" role="tab">5. Gastos</button>
-          <button class="tab" data-file="datos/ventas_turno.csv" role="tab">6. Reportes</button>
-          <button class="tab admin-only" data-file="datos/mesas.csv" role="tab">7. Configuración</button>
-          <button class="tab admin-only" data-file="datos/perfiles_usuarios.csv" role="tab">8. Usuarios</button>
-        </nav>
         <div class="header-controls">
           <input type="date" id="diaFiltro" class="search-box" style="display: none; min-width: 150px;" aria-label="Filtrar por fecha">
           <input type="date" id="tableDateFilter" class="search-box" style="display: none; min-width: 150px;" aria-label="Filtrar tabla por fecha">

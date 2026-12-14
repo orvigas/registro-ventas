@@ -203,6 +203,8 @@ tabs.forEach((tab) => {
   tab.addEventListener('click', () => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
+    const bc = document.getElementById('breadcrumbCurrent');
+    if (bc) bc.textContent = tab.textContent.trim();
     const isDia = tab.dataset.view === 'ventas-dia';
     const isReportes = tab.dataset.file === 'datos/ventas_turno.csv';
     document.querySelectorAll('.promo-banner, .kpis, .pe-bar-panel, .insights-grid').forEach((el) => {
@@ -288,10 +290,12 @@ const loginMsg = document.getElementById('loginMsg');
 async function initSession() {
   if (!sb) return;
   const { data: { session } } = await sb.auth.getSession();
+  const headerNavWrap = document.getElementById('headerNavWrap');
   if (!session) {
     if (loginSection) loginSection.style.display = 'flex';
     if (appMain) appMain.style.display = 'none';
     if (userBar) userBar.style.display = 'none';
+    if (headerNavWrap) headerNavWrap.style.display = 'none';
     return;
   }
 
@@ -304,6 +308,7 @@ async function initSession() {
   if (loginSection) loginSection.style.display = 'none';
   if (appMain) appMain.style.display = 'block';
   if (userBar) userBar.style.display = 'flex';
+  if (headerNavWrap) headerNavWrap.style.display = 'block';
   if (userBadge) userBadge.textContent = `${nombre} (${rol})`;
 
   document.querySelectorAll('.admin-only').forEach((el) => {
