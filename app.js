@@ -176,7 +176,13 @@ function renderVentasDia(baseRows, headers) {
   }
 
   const totalDia = allDayRows.reduce((acc, item) => acc + (Number(item.row[5]) || 0), 0);
-  statusMsg.textContent = `${allDayRows.length} venta(s) el ${fechaSel} — Total del día: ${fmtMXN(totalDia)}`;
+  const totalEfectivo = allDayRows
+    .filter((item) => /efectivo/i.test(item.row[7] || '') && !/transferencia/i.test(item.row[7] || ''))
+    .reduce((acc, item) => acc + (Number(item.row[5]) || 0), 0);
+  const totalTransf = allDayRows
+    .filter((item) => /transferencia/i.test(item.row[7] || '') && !/efectivo/i.test(item.row[7] || ''))
+    .reduce((acc, item) => acc + (Number(item.row[5]) || 0), 0);
+  statusMsg.textContent = `${allDayRows.length} venta(s) el ${fechaSel} — Total: ${fmtMXN(totalDia)} | Efectivo: ${fmtMXN(totalEfectivo)} | Transferencia: ${fmtMXN(totalTransf)}`;
 
   allDayRows.forEach(({ row, extraIdx }) => {
     const tr = document.createElement('tr');
@@ -369,6 +375,26 @@ async function updateKPIs() {
     document.getElementById('kpiFijos').textContent = fmtMXN(fijosSem);
     document.getElementById('kpiFijosNote').textContent = 'Calculado desde gastos_operativos.csv';
     document.getElementById('kpiPE').textContent = fmtMXN(pe);
+
+    // Barra de progreso semanal (lunes a domingo actual)
+    const peText = document.getElementById('peProgressText');
+    const peFill = document.getElementById('peFill');
+    if (sb && peText && peFill) {
+      const now = new Date();
+      const day = now.getDay() === 0 ? 7 : now.getDay();
+      const monday = new Date(now);
+      monday.setDate(now.getDate() - day + 1);
+      const mondayIso = monday.toISOString().split('T')[0];
+      const { data: weekSales } = await sb
+        .from('ventas_turno')
+        .select('ingreso_bruto_mxn')
+        .gte('fecha', mondayIso);
+      const ventaSem = (weekSales || []).reduce((s, r) => s + (Number(r.ingreso_bruto_mxn) || 0), 0);
+      const pct = pe > 0 ? Math.min(100, (ventaSem / pe) * 100) : 0;
+      peFill.style.width = `${pct.toFixed(1)}%`;
+      peFill.classList.toggle('ok', ventaSem >= pe);
+      peText.textContent = `${fmtMXN(ventaSem)} / ${fmtMXN(pe)} (${pct.toFixed(0)}%)`;
+    }
 
     const carneRow = insumos.rows.find((r) => (r[1] || '').toLowerCase().includes('carne'));
     if (carneRow) {
