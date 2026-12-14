@@ -636,6 +636,62 @@ tr:hover td {
 .cuadre-result.ok { color: #166534; }
 .cuadre-result.warn { color: #b42318; }
 
+.ticket-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+  padding: 1rem;
+}
+
+.ticket-dialog {
+  background: var(--surface);
+  border-radius: 12px;
+  max-width: 520px;
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.ticket-stage {
+  padding: 1.25rem;
+  background: #e9e5de;
+  display: flex;
+  justify-content: center;
+}
+
+.ticket-paper {
+  background: #ffffff;
+  color: #000000;
+  padding: 0.75rem;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.t-center { text-align: center; }
+.t-logo { width: 52px; height: 52px; margin-bottom: 4px; }
+.t-title { font-weight: 700; font-size: 14px; }
+.t-sub { font-size: 11px; }
+.t-line { margin: 6px 0; overflow: hidden; white-space: nowrap; }
+.t-row { display: flex; justify-content: space-between; gap: 8px; }
+.t-total { font-size: 14px; margin-top: 4px; }
+.t-foot { margin-top: 10px; font-size: 11px; }
+
+@media print {
+  body > *:not(#ticketModal) { display: none !important; }
+  .no-print { display: none !important; }
+  .ticket-modal { position: static; background: none; padding: 0; }
+  .ticket-dialog { box-shadow: none; max-width: none; }
+  .ticket-stage { background: none; padding: 0; }
+  .ticket-paper { box-shadow: none; }
+}
+
 .footer {
   padding: 1.75rem 1.25rem 2.25rem;
   text-align: center;
