@@ -1,21 +1,59 @@
 import { sb, fmtMXN } from './supabase.js';
 import { getCatalogoProductos } from './ventas.js';
+import { addItemToComanda, loadComandasAbiertas } from './comandas.js';
 import { openTicketPreview } from './ticket.js';
 
 let posItems = [];
 let posTipo = 'Comer Aquí';
+let posTurno = 'Fin de semana (8:00-15:00)';
+let posCat = 'Alimentos';
 let posMetodo = 'Efectivo';
+let posMesa = { id: 2, nombre: 'Mesa 1' };
 
 function calcTotal() {
   return posItems.reduce((s, it) => s + it.precio * it.unidades, 0);
 }
 
-export function renderPosCatalog(cat = 'Alimentos') {
+export async function renderPosMesas() {
+  const wrap = document.getElementById('posMesaChips');
+  if (!wrap) return;
+  if (posTipo === 'Para Llevar') {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'flex';
+  let mesas = [
+    { id: 2, nombre: 'Mesa 1' },
+    { id: 3, nombre: 'Mesa 2' },
+    { id: 4, nombre: 'Mesa 3' },
+    { id: 5, nombre: 'Mesa 4' },
+    { id: 6, nombre: 'Mesa 5' },
+  ];
+  if (sb) {
+    const { data } = await sb.from('mesas').select('id,nombre').neq('nombre', 'Para llevar').order('id', { ascending: true });
+    if (data && data.length > 0) mesas = data;
+  }
+  if (!mesas.some((m) => m.id === posMesa.id) && mesas.length > 0) posMesa = mesas[0];
+
+  wrap.innerHTML = '';
+  mesas.forEach((m) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `pos-mesa-btn${posMesa.id === m.id ? ' active' : ''}`;
+    b.textContent = m.nombre;
+    b.onclick = () => {
+      posMesa = m;
+      renderPosMesas();
+    };
+    wrap.appendChild(b);
+  });
+}
+
+export function renderPosCatalog(cat = posCat) {
+  posCat = cat;
   const grid = document.getElementById('posProductGrid');
-  const turnoEl = document.getElementById('vTurno');
   if (!grid) return;
-  const turno = turnoEl ? turnoEl.value : 'Fin de semana (8:00-15:00)';
-  const prods = getCatalogoProductos().filter((p) => p.turno === turno && p.categoria === cat);
+  const prods = getCatalogoProductos().filter((p) => p.turno === posTurno && p.categoria === posCat);
 
   grid.innerHTML = '';
   prods.forEach((p) => {
@@ -36,12 +74,14 @@ export function renderPosCatalog(cat = 'Alimentos') {
 export function renderPosTicket() {
   const list = document.getElementById('posTicketItems');
   const cobroBtn = document.getElementById('posCobrarBtn');
+  const guardarBtn = document.getElementById('posGuardarBtn');
   const mobTotal = document.getElementById('posMobileTotal');
   if (!list || !cobroBtn) return;
 
   const total = calcTotal();
   cobroBtn.textContent = `COBRAR ${fmtMXN(total)}`;
   cobroBtn.disabled = posItems.length === 0;
+  if (guardarBtn) guardarBtn.disabled = posItems.length === 0;
   if (mobTotal) mobTotal.textContent = fmtMXN(total);
 
   if (posItems.length === 0) {
@@ -98,6 +138,15 @@ function openPayModal() {
   recInput.oninput = updateCambio;
   updateCambio();
 
+  document.querySelectorAll('#payKeypad .btn-pad').forEach((btn) => {
+    btn.onclick = () => {
+      const k = btn.dataset.k;
+      if (k === 'del') recInput.value = recInput.value.slice(0, -1);
+      else recInput.value = recInput.value === total.toFixed(2) ? k : recInput.value + k;
+      updateCambio();
+    };
+  });
+
   const bills = [50, 100, 200, 500, 1000].filter((b) => b > total).slice(0, 3);
   shortcuts.innerHTML = '';
   [total, ...bills].forEach((val, idx) => {
@@ -113,6 +162,15 @@ function openPayModal() {
 }
 
 export function initPos(onPaid) {
+  document.querySelectorAll('.pos-turno-btn').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('.pos-turno-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      posTurno = btn.dataset.turno;
+      renderPosCatalog(posCat);
+    };
+  });
+
   document.querySelectorAll('.pos-cat-btn').forEach((btn) => {
     btn.onclick = () => {
       document.querySelectorAll('.pos-cat-btn').forEach((b) => b.classList.remove('active'));
@@ -126,17 +184,42 @@ export function initPos(onPaid) {
       document.querySelectorAll('.pos-tipo-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       posTipo = btn.dataset.tipo;
+      renderPosMesas();
     };
   });
+
+  const guardarBtn = document.getElementById('posGuardarBtn');
+  if (guardarBtn) {
+    guardarBtn.onclick = async () => {
+      if (posItems.length === 0) return;
+      const fecha = new Date().toISOString().split('T')[0];
+      const turno_id = posTurno.includes('Fin') ? 1 : 2;
+      const mesa_id = posTipo === 'Para Llevar' ? 1 : posMesa.id;
+      const mesaNombre = posTipo === 'Para Llevar' ? 'Para llevar' : posMesa.nombre;
+      for (const it of posItems) {
+        await addItemToComanda({
+          fecha,
+          turno_id,
+          mesa_id,
+          mesaNombre,
+          producto_id: it.producto_id,
+          producto_custom: it.producto_id ? null : it.producto,
+          cantidad: it.unidades,
+          precio_unitario_mxn: it.precio,
+        });
+      }
+      posItems = [];
+      renderPosTicket();
+      loadComandasAbiertas(onPaid);
+    };
+  }
 
   const cobroBtn = document.getElementById('posCobrarBtn');
   if (cobroBtn) cobroBtn.onclick = openPayModal;
 
   const mobBtn = document.getElementById('posMobileToggle');
   const ticketPane = document.getElementById('posTicketPane');
-  if (mobBtn && ticketPane) {
-    mobBtn.onclick = () => ticketPane.classList.toggle('open');
-  }
+  if (mobBtn && ticketPane) mobBtn.onclick = () => ticketPane.classList.toggle('open');
 
   document.querySelectorAll('.pay-met-btn').forEach((btn) => {
     btn.onclick = () => {
@@ -155,12 +238,9 @@ export function initPos(onPaid) {
     payConfirm.onclick = async () => {
       if (posItems.length === 0) return;
       const fecha = new Date().toISOString().split('T')[0];
-      const turnoEl = document.getElementById('vTurno');
-      const turnoNombre = turnoEl ? turnoEl.value : 'Fin de semana (8:00-15:00)';
-      const turno_id = turnoNombre.includes('Fin') ? 1 : 2;
+      const turno_id = posTurno.includes('Fin') ? 1 : 2;
       const metodo_pago_id = posMetodo === 'Transferencia' ? 2 : 1;
-      const vMesaEl = document.getElementById('vMesa');
-      const mesa = vMesaEl && vMesaEl.selectedIndex >= 0 ? vMesaEl.options[vMesaEl.selectedIndex].textContent : posTipo;
+      const mesa = posTipo === 'Para Llevar' ? 'Para llevar' : posMesa.nombre;
 
       const rows = posItems.map((it) => ({
         fecha,
@@ -189,7 +269,7 @@ export function initPos(onPaid) {
         toast.style.display = 'flex';
         document.getElementById('toastPrintBtn').onclick = () => openTicketPreview({
           fecha,
-          turno: turnoNombre,
+          turno: posTurno,
           mesa,
           items: snapshotItems,
           total,
@@ -201,6 +281,7 @@ export function initPos(onPaid) {
     };
   }
 
+  renderPosMesas();
   renderPosCatalog('Alimentos');
   renderPosTicket();
 }

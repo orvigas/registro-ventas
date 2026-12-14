@@ -107,6 +107,10 @@
     <section id="posWorkspace" class="pos-workspace" style="display: none;" aria-label="Punto de Venta">
       <div class="pos-catalog">
         <div class="pos-cat-bar">
+          <button type="button" class="tab pos-turno-btn active" data-turno="Fin de semana (8:00-15:00)">Fin de semana</button>
+          <button type="button" class="tab pos-turno-btn" data-turno="Martes a Viernes">Martes a Viernes</button>
+        </div>
+        <div class="pos-cat-bar">
           <button type="button" class="tab pos-cat-btn active" data-cat="Alimentos">Alimentos</button>
           <button type="button" class="tab pos-cat-btn" data-cat="Bebidas">Bebidas</button>
           <button type="button" class="tab pos-cat-btn" data-cat="Promociones">Promociones</button>
@@ -120,9 +124,11 @@
             <button type="button" class="tab pos-tipo-btn active" data-tipo="Comer Aquí">Comer Aquí</button>
             <button type="button" class="tab pos-tipo-btn" data-tipo="Para Llevar">Para Llevar</button>
           </div>
+          <div id="posMesaChips" class="pos-mesa-chips"></div>
         </div>
         <div id="posTicketItems" class="pos-ticket-items"></div>
         <div class="pos-ticket-foot">
+          <button type="button" id="posGuardarBtn" class="btn-secondary" style="width: 100%; min-height: 44px; margin-bottom: 0.5rem;" disabled>GUARDAR EN CUENTA</button>
           <button type="button" id="posCobrarBtn" class="btn-cobrar" disabled>COBRAR $0.00</button>
         </div>
       </aside>
@@ -286,6 +292,20 @@
         <label class="pay-label">Monto Recibido ($)
           <input type="number" id="payRecibido" step="0.01" min="0" class="pay-input">
         </label>
+        <div id="payKeypad" class="pay-keypad">
+          <button type="button" class="btn-pad" data-k="1">1</button>
+          <button type="button" class="btn-pad" data-k="2">2</button>
+          <button type="button" class="btn-pad" data-k="3">3</button>
+          <button type="button" class="btn-pad" data-k="4">4</button>
+          <button type="button" class="btn-pad" data-k="5">5</button>
+          <button type="button" class="btn-pad" data-k="6">6</button>
+          <button type="button" class="btn-pad" data-k="7">7</button>
+          <button type="button" class="btn-pad" data-k="8">8</button>
+          <button type="button" class="btn-pad" data-k="9">9</button>
+          <button type="button" class="btn-pad" data-k=".">.</button>
+          <button type="button" class="btn-pad" data-k="0">0</button>
+          <button type="button" class="btn-pad" data-k="del">⌫</button>
+        </div>
         <div class="pay-cambio-row">
           <span>Cambio a devolver:</span>
           <strong id="payCambio" class="pay-cambio ok">$0.00</strong>
