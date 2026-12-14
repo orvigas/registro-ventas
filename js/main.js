@@ -244,6 +244,12 @@ tabs.forEach((tab) => {
       if (isUsers) loadUsersDropdown();
       return;
     }
+    if (isLogs) {
+      if (crudSection) crudSection.style.display = 'none';
+      if (tableDateFilter) tableDateFilter.style.display = 'none';
+      if (dateChips) dateChips.style.display = 'none';
+      return;
+    }
     if (isDia) {
       if (crudSection) crudSection.style.display = 'none';
       if (tableDateFilter) tableDateFilter.style.display = 'none';
