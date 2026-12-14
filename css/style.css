@@ -1280,3 +1280,29 @@ tr:hover td {
     font-size: 0.85rem;
   }
 }
+
+#cajaAlertModal {
+  border: none;
+  background: transparent;
+  padding: 1rem;
+  margin: auto;
+  max-width: 420px;
+  width: 100%;
+}
+#cajaAlertModal::backdrop {
+  background: rgba(24, 28, 26, 0.55);
+  backdrop-filter: blur(2px);
+}
+#cajaAlertModal[open] .caja-alert-card {
+  background: var(--md-sys-color-surface-container-lowest, #ffffff);
+  color: var(--md-sys-color-on-surface, #181c1a);
+  border: 1px solid var(--md-sys-color-outline-variant, #dfdbd4);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+  animation: cajaModalIn 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes cajaModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
