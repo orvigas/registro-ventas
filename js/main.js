@@ -284,6 +284,7 @@ async function initSession() {
   const rol = perfil ? perfil.rol : (session.user.email === 'orvigas@gmail.com' ? 'administrador' : 'operador');
   const nombre = perfil ? perfil.nombre : session.user.email;
   currentRole = rol;
+  window.__currentRole = rol;
 
   if (loginSection) loginSection.style.display = 'none';
   if (appMain) appMain.style.display = 'block';

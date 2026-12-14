@@ -13,6 +13,7 @@ export const FILE_TO_TABLE = {
   'datos/insumos.csv': 'insumos',
   'datos/mermas.csv': 'mermas',
   'datos/mesas.csv': 'mesas',
+  'datos/perfiles_usuarios.csv': 'perfiles_usuarios',
 };
 
 export const DATE_COL_BY_TABLE = {

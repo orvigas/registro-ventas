@@ -357,3 +357,11 @@ insert into public.configuracion (clave, valor, descripcion) values
 ('fondo_caja_inicial_mxn', '500.00', 'Fondo inicial de caja por defecto'),
 ('meta_sueldo_dueno_sem_mxn', '1500.00', 'Meta semanal de sueldo del dueño')
 on conflict (clave) do nothing;
+
+-- PIN de 6 dígitos para autorización de administrador en cancelaciones/eliminaciones
+alter table public.perfiles_usuarios
+  add column if not exists pin_admin text check (pin_admin is null or pin_admin ~ '^\d{6}$');
+
+update public.perfiles_usuarios
+set pin_admin = '123456'
+where rol = 'administrador' and pin_admin is null;

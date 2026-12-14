@@ -1,5 +1,6 @@
 import { sb, fmtMXN } from './supabase.js';
 import { openTicketPreview } from './ticket.js';
+import { requireAdminPin } from './auth-pin.js';
 
 export async function addItemToComanda({ fecha, turno_id, mesa_id, mesaNombre, producto_id, producto_custom, cantidad, precio_unitario_mxn }) {
   if (!sb) return { error: { message: 'Sin conexión a Supabase' } };
@@ -134,6 +135,8 @@ export async function loadComandasAbiertas(onPaid) {
     btnCancel.className = 'btn-row danger';
     btnCancel.textContent = 'Cancelar';
     btnCancel.onclick = async () => {
+      const ok = await requireAdminPin(window.__currentRole || 'operador');
+      if (!ok) return;
       await sb.from('comandas').update({ estado_id: 5 }).eq('id', c.id);
       loadComandasAbiertas(onPaid);
     };
