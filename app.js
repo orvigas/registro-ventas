@@ -88,19 +88,35 @@ function renderTable(headers, rows) {
 }
 
 async function loadCSV(filePath) {
+  activeFilePath = filePath;
   statusMsg.textContent = `Cargando ${filePath}...`;
   const tableName = FILE_TO_TABLE[filePath];
+  const dateCol = DATE_COL_BY_TABLE[tableName];
+  if (tableDateFilter) {
+    if (dateCol && !tableDateFilter.value) tableDateFilter.valueAsDate = new Date();
+    tableDateFilter.style.display = dateCol ? 'inline-block' : 'none';
+  }
+
   if (sb && tableName) {
-    const { data, error } = await sb.from(tableName).select('*').order('id', { ascending: true });
-    if (!error && data && data.length > 0) {
+    let query = sb.from(tableName).select('*').order('id', { ascending: true });
+    if (dateCol && tableDateFilter && tableDateFilter.value) {
+      query = query.eq(dateCol, tableDateFilter.value);
+    }
+    const { data, error } = await query;
+    if (!error && data) {
+      if (data.length === 0) {
+        currentHeaders = [];
+        currentRows = [];
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+        statusMsg.textContent = dateCol
+          ? `Sin registros en ${tableName} para el ${tableDateFilter.value}.`
+          : `Sin registros en ${tableName}.`;
+        return;
+      }
       const headers = Object.keys(data[0]).filter((k) => k !== 'id');
       currentHeaders = headers;
       currentRows = data.map((row) => headers.map((h) => String(row[h] ?? '')));
-      currentDateColIdx = headers.findIndex((h) => /fecha/i.test(h));
-      if (tableDateFilter) {
-        tableDateFilter.value = '';
-        tableDateFilter.style.display = currentDateColIdx >= 0 ? 'inline-block' : 'none';
-      }
       searchInput.value = '';
       renderTable(currentHeaders, currentRows);
       return;
@@ -252,19 +268,29 @@ tabs.forEach((tab) => {
 const tableDateFilter = document.getElementById('tableDateFilter');
 let currentDateColIdx = -1;
 
+const DATE_COL_BY_TABLE = {
+  ventas_turno: 'fecha',
+  gastos_operativos: 'fecha',
+  mermas: 'fecha',
+  insumos: 'fecha_actualizacion',
+};
+let activeFilePath = 'datos/promociones.csv';
+if (tableDateFilter) tableDateFilter.valueAsDate = new Date();
+
 function applyTableFilters() {
   const q = searchInput.value.toLowerCase();
-  const d = tableDateFilter ? tableDateFilter.value : '';
-  const filtered = currentRows.filter((row) => {
-    const matchText = !q || row.some((cell) => cell.toLowerCase().includes(q));
-    const matchDate = !d || currentDateColIdx === -1 || (row[currentDateColIdx] || '').startsWith(d);
-    return matchText && matchDate;
-  });
+  const filtered = currentRows.filter((row) =>
+    !q || row.some((cell) => cell.toLowerCase().includes(q))
+  );
   renderTable(currentHeaders, filtered);
 }
 
 searchInput.addEventListener('input', applyTableFilters);
-if (tableDateFilter) tableDateFilter.addEventListener('change', applyTableFilters);
+if (tableDateFilter) {
+  tableDateFilter.addEventListener('change', () => {
+    if (activeFilePath) loadCSV(activeFilePath);
+  });
+}
 
 const fmtMXN = (n) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
