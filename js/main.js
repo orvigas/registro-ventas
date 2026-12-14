@@ -2,6 +2,7 @@ import { sb, FILE_TO_TABLE, DATE_COL_BY_TABLE, fmtMXN, parseCSV } from './supaba
 import { updateKPIs, initCarneCalc } from './kpis.js';
 import { renderProductosSelect, loadCatalogo, loadVentasDiaView, initVentasForm, OFFLINE_QUEUE_KEY } from './ventas.js';
 import { loadComandasAbiertas } from './comandas.js';
+import { initPos } from './pos.js';
 
 const tabs = document.querySelectorAll('.tab');
 const searchInput = document.getElementById('searchInput');
@@ -192,7 +193,9 @@ tabs.forEach((tab) => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     const isDia = tab.dataset.view === 'ventas-dia';
+    const posWorkspace = document.getElementById('posWorkspace');
     const comandasSection = document.getElementById('comandasSection');
+    if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
     if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
     if (ventaFormSection) ventaFormSection.style.display = isDia ? 'block' : 'none';
     if (diaFiltro) diaFiltro.style.display = isDia ? 'inline-block' : 'none';
@@ -288,6 +291,7 @@ async function initSession() {
 
   initCarneCalc();
   initVentasForm(updateKPIs);
+  initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
   renderProductosSelect();
   loadCatalogo();
   updateKPIs();

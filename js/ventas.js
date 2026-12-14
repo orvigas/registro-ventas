@@ -36,6 +36,10 @@ const FALLBACK_CATALOGO = [
 let catalogoProductos = [...FALLBACK_CATALOGO];
 let editingVentaId = null;
 
+export function getCatalogoProductos() {
+  return catalogoProductos;
+}
+
 export function renderProductosSelect() {
   const vTurno = document.getElementById('vTurno');
   const vCategoria = document.getElementById('vCategoria');

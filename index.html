@@ -104,6 +104,37 @@
       </article>
     </section>
 
+    <section id="posWorkspace" class="pos-workspace" style="display: none;" aria-label="Punto de Venta">
+      <div class="pos-catalog">
+        <div class="pos-cat-bar">
+          <button type="button" class="tab pos-cat-btn active" data-cat="Alimentos">Alimentos</button>
+          <button type="button" class="tab pos-cat-btn" data-cat="Bebidas">Bebidas</button>
+          <button type="button" class="tab pos-cat-btn" data-cat="Promociones">Promociones</button>
+        </div>
+        <div id="posProductGrid" class="pos-prod-grid"></div>
+      </div>
+
+      <aside id="posTicketPane" class="pos-ticket">
+        <div class="pos-ticket-head">
+          <div class="pos-tipo-toggle">
+            <button type="button" class="tab pos-tipo-btn active" data-tipo="Comer Aquí">Comer Aquí</button>
+            <button type="button" class="tab pos-tipo-btn" data-tipo="Para Llevar">Para Llevar</button>
+          </div>
+        </div>
+        <div id="posTicketItems" class="pos-ticket-items"></div>
+        <div class="pos-ticket-foot">
+          <button type="button" id="posCobrarBtn" class="btn-cobrar" disabled>COBRAR $0.00</button>
+        </div>
+      </aside>
+    </section>
+
+    <div id="posMobileBar" class="pos-mobile-bar" style="display: none;">
+      <strong id="posMobileTotal">$0.00</strong>
+      <button type="button" id="posMobileToggle" class="btn-primary">Ver Comanda</button>
+    </div>
+
+    <div id="posToast" class="pos-toast" style="display: none;" role="status"></div>
+
     <section class="panel form-panel" id="comandasSection" style="display: none;" aria-label="Cuentas abiertas">
       <div class="panel-header">
         <h2 class="panel-title">Cuentas Abiertas (Mesas y Para Llevar)</h2>
@@ -238,6 +269,34 @@
   </footer>
 
   <ticket-modal></ticket-modal>
+
+  <div id="payModal" class="ticket-modal" style="display: none;" role="dialog" aria-label="Cobro rápido">
+    <div class="ticket-dialog pay-dialog">
+      <div class="panel-header">
+        <h2 class="panel-title">Cobro Rápido</h2>
+        <strong id="payTotal" class="kpi-value">$0.00</strong>
+      </div>
+      <div class="pay-body">
+        <div class="pay-metodos">
+          <button type="button" class="tab pay-met-btn active" data-metodo="Efectivo">Efectivo</button>
+          <button type="button" class="tab pay-met-btn" data-metodo="Tarjeta">Tarjeta</button>
+          <button type="button" class="tab pay-met-btn" data-metodo="Transferencia">Transferencia</button>
+        </div>
+        <div id="payShortcuts" class="quick-sales"></div>
+        <label class="pay-label">Monto Recibido ($)
+          <input type="number" id="payRecibido" step="0.01" min="0" class="pay-input">
+        </label>
+        <div class="pay-cambio-row">
+          <span>Cambio a devolver:</span>
+          <strong id="payCambio" class="pay-cambio ok">$0.00</strong>
+        </div>
+        <div class="pay-actions">
+          <button type="button" id="payCancelBtn" class="btn-secondary">Cancelar</button>
+          <button type="button" id="payConfirmBtn" class="btn-cobrar" style="min-height: 52px;">Confirmar Cobro</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="js/components/ticket-modal.js"></script>
