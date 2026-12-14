@@ -1,6 +1,6 @@
 import { fmtMXN } from './supabase.js';
 
-export function openTicketPreview({ fecha, turno, mesa, producto, unidades, precio, total, metodo }) {
+export function openTicketPreview({ fecha, turno, mesa, producto, unidades, precio, total, metodo, items }) {
   const modal = document.getElementById('ticketModal');
   const body = document.getElementById('ticketContent');
   const sizeSel = document.getElementById('ticketSize');
@@ -14,6 +14,10 @@ export function openTicketPreview({ fecha, turno, mesa, producto, unidades, prec
 
   if (sizeSel) sizeSel.onchange = applySize;
   applySize();
+
+  const lista = items && items.length > 0
+    ? items
+    : [{ producto, unidades, precio, total }];
 
   body.innerHTML = `
     <div class="t-center">
@@ -29,10 +33,12 @@ export function openTicketPreview({ fecha, turno, mesa, producto, unidades, prec
       <div>Pago: ${metodo}</div>
     </div>
     <div class="t-line">--------------------------------</div>
-    <div class="t-item">
-      <div>${unidades}x ${producto}</div>
-      <div class="t-row"><span>${fmtMXN(precio)} c/u</span><strong>${fmtMXN(total)}</strong></div>
-    </div>
+    ${lista.map((i) => `
+      <div class="t-item">
+        <div>${i.unidades}x ${i.producto}</div>
+        <div class="t-row"><span>${fmtMXN(i.precio)} c/u</span><strong>${fmtMXN(i.total)}</strong></div>
+      </div>
+    `).join('')}
     <div class="t-line">--------------------------------</div>
     <div class="t-row t-total"><span>TOTAL</span><strong>${fmtMXN(total)}</strong></div>
     <div class="t-center t-foot">¡Gracias por su preferencia!</div>

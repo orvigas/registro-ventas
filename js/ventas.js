@@ -1,5 +1,6 @@
 import { sb, fmtMXN } from './supabase.js';
 import { openTicketPreview, initTicketModal } from './ticket.js';
+import { addItemToComanda, loadComandasAbiertas } from './comandas.js';
 
 export const OFFLINE_QUEUE_KEY = 'birria_offline_queue';
 
@@ -326,22 +327,19 @@ export function initVentasForm(onUpdated) {
       const turnoNombre = btn.dataset.quickTurno;
       const turno_id = turnoNombre.includes('Fin') ? 1 : 2;
       const catProd = catalogoProductos.find((p) => p.nombre === nombre && p.turno === turnoNombre);
-      const payload = {
+      const mesa = document.getElementById('vMesa') ? document.getElementById('vMesa').value : 'Para llevar';
+      const { error } = await addItemToComanda({
         fecha,
         turno_id,
+        mesaNombre: mesa,
         producto_id: catProd ? catProd.id : null,
         producto_custom: catProd ? null : nombre,
-        unidades_vendidas: 1,
-        precio_venta_mxn: precio,
-        costo_empaque_unitario_mxn: 4,
-        metodo_pago_id: 1,
-        notas: 'Venta rápida',
-      };
-      const { error } = await sb.from('ventas_turno').insert([payload]);
+        cantidad: 1,
+        precio_unitario_mxn: precio,
+      });
       if (error) return setFormMsg(`Error: ${error.message}`, 'error');
-      setFormMsg(`+1 ${nombre} registrado.`, 'ok');
-      loadVentasDiaView(onUpdated);
-      if (onUpdated) onUpdated();
+      setFormMsg(`+1 ${nombre} agregado a ${mesa}.`, 'ok');
+      loadComandasAbiertas(() => { loadVentasDiaView(onUpdated); if (onUpdated) onUpdated(); });
     });
   });
 
@@ -371,38 +369,39 @@ export function initVentasForm(onUpdated) {
       const catProd = !esOtro ? catalogoProductos.find((p) => p.nombre === productoNombre && p.turno === turnoNombre) : null;
 
       const mesa = document.getElementById('vMesa') ? document.getElementById('vMesa').value : 'Para llevar';
-      const notaFinal = notas ? `${mesa} | ${notas}` : mesa;
-
-      const payload = {
-        fecha,
-        turno_id,
-        producto_id: catProd ? catProd.id : null,
-        producto_custom: catProd ? null : productoNombre,
-        unidades_vendidas: unidades,
-        precio_venta_mxn: precio,
-        costo_empaque_unitario_mxn: empaque,
-        metodo_pago_id,
-        notas: notaFinal,
-      };
-
-      if (!navigator.onLine) {
-        const q = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
-        q.push(payload);
-        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
-        return setFormMsg('Sin internet: venta guardada en cola offline.', 'ok');
-      }
-
       const { error } = editingVentaId
-        ? await sb.from('ventas_turno').update(payload).eq('id', editingVentaId)
-        : await sb.from('ventas_turno').insert([payload]);
+        ? await sb.from('ventas_turno').update({
+            fecha,
+            turno_id,
+            producto_id: catProd ? catProd.id : null,
+            producto_custom: catProd ? null : productoNombre,
+            unidades_vendidas: unidades,
+            precio_venta_mxn: precio,
+            costo_empaque_unitario_mxn: empaque,
+            metodo_pago_id,
+            notas: notas ? `${mesa} | ${notas}` : mesa,
+          }).eq('id', editingVentaId)
+        : await addItemToComanda({
+            fecha,
+            turno_id,
+            mesaNombre: mesa,
+            producto_id: catProd ? catProd.id : null,
+            producto_custom: catProd ? null : productoNombre,
+            cantidad: unidades,
+            precio_unitario_mxn: precio,
+          });
 
       if (error) return setFormMsg(`Error al guardar: ${error.message}`, 'error');
+      const wasEdit = Boolean(editingVentaId);
       editingVentaId = null;
       document.getElementById('vNotas').value = '';
-      setFormMsg('Venta guardada en Supabase.', 'ok');
+      setFormMsg(wasEdit ? 'Venta actualizada.' : `Agregado a cuenta abierta (${mesa}).`, 'ok');
       if (diaFiltro) diaFiltro.value = fecha;
-      loadVentasDiaView(onUpdated);
-      if (onUpdated) onUpdated();
+      loadComandasAbiertas(() => { loadVentasDiaView(onUpdated); if (onUpdated) onUpdated(); });
+      if (wasEdit) {
+        loadVentasDiaView(onUpdated);
+        if (onUpdated) onUpdated();
+      }
     });
   }
 }

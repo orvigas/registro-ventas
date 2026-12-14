@@ -1,0 +1,146 @@
+import { sb, fmtMXN } from './supabase.js';
+import { openTicketPreview } from './ticket.js';
+
+const MESA_ID = { 'Para llevar': 1, 'Mesa 1': 2, 'Mesa 2': 3, 'Mesa 3': 4, 'Mesa 4': 5, 'Mesa 5': 6 };
+
+export async function addItemToComanda({ fecha, turno_id, mesaNombre, producto_id, producto_custom, cantidad, precio_unitario_mxn }) {
+  if (!sb) return { error: { message: 'Sin conexión a Supabase' } };
+  const mesa_id = MESA_ID[mesaNombre] || 1;
+
+  const { data: existentes } = await sb
+    .from('comandas')
+    .select('id')
+    .eq('fecha', fecha)
+    .eq('mesa_id', mesa_id)
+    .in('estado_id', [1, 2, 3])
+    .order('id', { ascending: false })
+    .limit(1);
+
+  let comanda_id = existentes && existentes.length > 0 ? existentes[0].id : null;
+
+  if (!comanda_id) {
+    const { data: nueva, error: errCom } = await sb
+      .from('comandas')
+      .insert([{ fecha, turno_id, mesa_id, estado_id: 1, notas: mesaNombre }])
+      .select('id')
+      .single();
+    if (errCom) return { error: errCom };
+    comanda_id = nueva.id;
+  }
+
+  return sb.from('comanda_items').insert([{
+    comanda_id,
+    producto_id,
+    producto_custom,
+    cantidad,
+    precio_unitario_mxn,
+  }]);
+}
+
+export async function loadComandasAbiertas(onPaid) {
+  const sec = document.getElementById('comandasSection');
+  const list = document.getElementById('comandasList');
+  if (!sec || !list || !sb) return;
+
+  const { data, error } = await sb
+    .from('comandas')
+    .select('id,fecha,turno_id,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn,catalogo_productos(nombre))')
+    .in('estado_id', [1, 2, 3])
+    .order('id', { ascending: true });
+
+  if (error || !data || data.length === 0) {
+    list.innerHTML = '<p class="muted-empty">No hay cuentas abiertas en este momento.</p>';
+    return;
+  }
+
+  list.innerHTML = '';
+  data.forEach((c) => {
+    const items = (c.comanda_items || []).map((it) => ({
+      producto_id: it.producto_id,
+      producto_custom: it.producto_custom,
+      producto: it.producto_custom || (it.catalogo_productos ? it.catalogo_productos.nombre : 'Producto'),
+      unidades: it.cantidad,
+      precio: Number(it.precio_unitario_mxn),
+      total: Number(it.subtotal_mxn),
+    }));
+    const total = items.reduce((s, i) => s + i.total, 0);
+    const mesa = c.mesas ? c.mesas.nombre : 'Para llevar';
+    const estado = c.estados_comanda ? c.estados_comanda.nombre : 'Abierta';
+
+    const card = document.createElement('div');
+    card.className = 'comanda-card';
+    card.innerHTML = `
+      <div class="comanda-head">
+        <strong>#${c.id} — ${mesa}</strong>
+        <span class="badge-estado">${estado}</span>
+      </div>
+      <ul class="comanda-items">
+        ${items.map((i) => `<li>${i.unidades}x ${i.producto} <span>${fmtMXN(i.total)}</span></li>`).join('')}
+      </ul>
+      <div class="comanda-foot">
+        <strong>Total: ${fmtMXN(total)}</strong>
+        <div class="comanda-actions"></div>
+      </div>
+    `;
+
+    const act = card.querySelector('.comanda-actions');
+    const btnCocina = document.createElement('button');
+    btnCocina.type = 'button';
+    btnCocina.className = 'btn-row';
+    btnCocina.textContent = 'En cocina';
+    btnCocina.onclick = async () => {
+      await sb.from('comandas').update({ estado_id: 2 }).eq('id', c.id);
+      loadComandasAbiertas(onPaid);
+    };
+
+    const btnTicket = document.createElement('button');
+    btnTicket.type = 'button';
+    btnTicket.className = 'btn-row';
+    btnTicket.textContent = 'Ticket';
+    btnTicket.onclick = () => openTicketPreview({
+      fecha: c.fecha,
+      turno: c.turno_id === 1 ? 'Fin de semana' : 'Martes a Viernes',
+      mesa,
+      items,
+      total,
+      metodo: 'Por cobrar',
+    });
+
+    const btnCobrar = document.createElement('button');
+    btnCobrar.type = 'button';
+    btnCobrar.className = 'btn-row ok';
+    btnCobrar.textContent = 'Cobrar';
+    btnCobrar.onclick = async () => {
+      const metodoEl = document.getElementById('vMetodo');
+      const metodoNombre = metodoEl ? metodoEl.value : 'Efectivo';
+      const metodo_pago_id = metodoNombre === 'Transferencia' ? 2 : 1;
+      const ventasRows = items.map((i) => ({
+        fecha: c.fecha,
+        turno_id: c.turno_id,
+        producto_id: i.producto_id,
+        producto_custom: i.producto_custom,
+        unidades_vendidas: i.unidades,
+        precio_venta_mxn: i.precio,
+        costo_empaque_unitario_mxn: 4,
+        metodo_pago_id,
+        notas: `${mesa} | Comanda #${c.id}`,
+      }));
+      if (ventasRows.length > 0) await sb.from('ventas_turno').insert(ventasRows);
+      await sb.from('comandas').update({ estado_id: 4, metodo_pago_id }).eq('id', c.id);
+      loadComandasAbiertas(onPaid);
+      if (onPaid) onPaid();
+    };
+
+    const btnCancel = document.createElement('button');
+    btnCancel.type = 'button';
+    btnCancel.className = 'btn-row danger';
+    btnCancel.textContent = 'Cancelar';
+    btnCancel.onclick = async () => {
+      await sb.from('comandas').update({ estado_id: 5 }).eq('id', c.id);
+      loadComandasAbiertas(onPaid);
+    };
+
+    act.append(btnCocina, btnTicket, btnCobrar, btnCancel);
+    list.appendChild(card);
+  });
+}

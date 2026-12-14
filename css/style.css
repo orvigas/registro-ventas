@@ -692,6 +692,76 @@ tr:hover td {
   .ticket-paper { box-shadow: none; }
 }
 
+.comandas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.9rem;
+  padding: 1rem 1.25rem;
+}
+
+.muted-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.comanda-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem;
+  background: #faf8f5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.comanda-head, .comanda-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.badge-estado {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.comanda-items {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.comanda-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.comanda-actions {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.btn-row.ok {
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.btn-row.ok:hover {
+  background: #f0fdf4;
+}
+
 .footer {
   padding: 1.75rem 1.25rem 2.25rem;
   text-align: center;

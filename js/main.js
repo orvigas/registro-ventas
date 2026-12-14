@@ -1,6 +1,7 @@
 import { sb, FILE_TO_TABLE, DATE_COL_BY_TABLE, fmtMXN, parseCSV } from './supabase.js';
 import { updateKPIs, initCarneCalc } from './kpis.js';
 import { renderProductosSelect, loadCatalogo, loadVentasDiaView, initVentasForm, OFFLINE_QUEUE_KEY } from './ventas.js';
+import { loadComandasAbiertas } from './comandas.js';
 
 const tabs = document.querySelectorAll('.tab');
 const searchInput = document.getElementById('searchInput');
@@ -191,6 +192,8 @@ tabs.forEach((tab) => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     const isDia = tab.dataset.view === 'ventas-dia';
+    const comandasSection = document.getElementById('comandasSection');
+    if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
     if (ventaFormSection) ventaFormSection.style.display = isDia ? 'block' : 'none';
     if (diaFiltro) diaFiltro.style.display = isDia ? 'inline-block' : 'none';
     searchInput.style.display = isDia ? 'none' : 'inline-block';
@@ -198,6 +201,7 @@ tabs.forEach((tab) => {
       if (crudSection) crudSection.style.display = 'none';
       if (tableDateFilter) tableDateFilter.style.display = 'none';
       if (dateChips) dateChips.style.display = 'none';
+      loadComandasAbiertas(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
       loadVentasDiaView(updateKPIs);
     } else {
       const tbl = FILE_TO_TABLE[tab.dataset.file];
