@@ -5,6 +5,7 @@ import { loadComandasAbiertas } from './comandas.js';
 import { initPos, renderPosMesas } from './pos.js';
 import { loadConfigForm, loadMesasDropdown, initMesasUnified } from './config.js';
 import { refreshTurnoCaja, initCajaHandlers } from './caja.js';
+import { loadAuditLogs, initLogsHandlers } from './logs.js';
 import { initUsersAdmin, loadUsersDropdown } from './users-admin.js';
 
 const tabs = document.querySelectorAll('.tabs .tab');
@@ -208,6 +209,7 @@ tabs.forEach((tab) => {
     if (bc) bc.textContent = tab.textContent.trim();
     const isDia = tab.dataset.view === 'ventas-dia';
     const isConfig = tab.dataset.file === 'datos/mesas.csv';
+    const isLogs = tab.dataset.file === 'datos/audit_logs.csv';
     const isUsers = tab.dataset.file === 'datos/perfiles_usuarios.csv';
     const isReportes = tab.dataset.file === 'datos/ventas_turno.csv';
     document.querySelectorAll('.promo-banner, .kpis, .pe-bar-panel, .insights-grid').forEach((el) => {
@@ -215,6 +217,9 @@ tabs.forEach((tab) => {
     });
     const configSection = document.getElementById('configSection');
     if (configSection) configSection.style.display = (isConfig && currentRole === 'administrador') ? 'block' : 'none';
+    const logsSection = document.getElementById('logsSection');
+    if (logsSection) logsSection.style.display = (isLogs && currentRole === 'administrador') ? 'block' : 'none';
+    if (isLogs && currentRole === 'administrador') loadAuditLogs();
     if (isConfig && currentRole === 'administrador') {
       loadConfigForm();
       loadMesasDropdown();
@@ -344,6 +349,7 @@ async function initSession() {
     loadVentasDiaView(updateKPIs);
     updateKPIs();
   });
+  initLogsHandlers();
   initUsersAdmin(() => loadCSV('datos/perfiles_usuarios.csv'));
   initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
   renderProductosSelect();
