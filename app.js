@@ -18,6 +18,8 @@ const tbody = document.querySelector('#dataTable tbody');
 
 let currentHeaders = [];
 let currentRows = [];
+let currentRowIds = [];
+let currentRawRows = [];
 
 function parseCSV(text) {
   const lines = text.trim().split(/\r?\n/).filter(Boolean);
@@ -52,11 +54,14 @@ function renderTable(headers, rows) {
     rows.some((r) => /^\d{4}-\d{2}-\d{2}$/.test((r[idx] || '').trim()))
   );
 
-  headers.forEach((h, idx) => {
+  const showActions = currentRole === 'administrador' && currentRowIds.length === rows.length && CRUD_SCHEMAS[currentCrudTable];
+  const displayHeaders = showActions ? [...headers, 'acciones'] : headers;
+
+  displayHeaders.forEach((h, idx) => {
     const th = document.createElement('th');
     th.textContent = h.replace(/_/g, ' ');
-    if (isNumericCol[idx] || isCurrencyCol[idx]) th.classList.add('num');
-    if (isCompactCol[idx]) th.classList.add('col-compact');
+    if (idx < headers.length && (isNumericCol[idx] || isCurrencyCol[idx])) th.classList.add('num');
+    if (idx >= headers.length || isCompactCol[idx]) th.classList.add('col-compact');
     trHead.appendChild(th);
   });
   thead.appendChild(trHead);
@@ -67,7 +72,7 @@ function renderTable(headers, rows) {
   }
 
   statusMsg.textContent = `Mostrando ${rows.length} registro(s).`;
-  rows.forEach((row) => {
+  rows.forEach((row, rIdx) => {
     const tr = document.createElement('tr');
     headers.forEach((_, idx) => {
       const td = document.createElement('td');
@@ -83,6 +88,34 @@ function renderTable(headers, rows) {
       if (idx === 0) td.classList.add('badge-cell');
       tr.appendChild(td);
     });
+    if (showActions) {
+      const tdAct = document.createElement('td');
+      tdAct.className = 'col-compact';
+      const id = currentRowIds[rIdx];
+      const rawObj = currentRawRows[rIdx];
+      const btnE = document.createElement('button');
+      btnE.type = 'button';
+      btnE.className = 'btn-row';
+      btnE.textContent = 'Editar';
+      btnE.onclick = () => {
+        editingCrudId = id;
+        renderCrudForm(currentCrudTable, rawObj);
+        crudSection.scrollIntoView({ behavior: 'smooth' });
+      };
+      const btnD = document.createElement('button');
+      btnD.type = 'button';
+      btnD.className = 'btn-row danger';
+      btnD.style.marginLeft = '0.35rem';
+      btnD.textContent = 'Eliminar';
+      btnD.onclick = async () => {
+        if (!sb) return;
+        await sb.from(currentCrudTable).delete().eq('id', id);
+        loadCSV(activeFilePath);
+        updateKPIs();
+      };
+      tdAct.append(btnE, btnD);
+      tr.appendChild(tdAct);
+    }
     tbody.appendChild(tr);
   });
 }
@@ -120,6 +153,8 @@ async function loadCSV(filePath) {
       }
       const headers = Object.keys(data[0]).filter((k) => k !== 'id');
       currentHeaders = headers;
+      currentRawRows = data;
+      currentRowIds = data.map((r) => r.id);
       currentRows = data.map((row) => headers.map((h) => String(row[h] ?? '')));
       searchInput.value = '';
       renderTable(currentHeaders, currentRows);
