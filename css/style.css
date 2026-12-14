@@ -1,16 +1,31 @@
 :root {
-  --bg: #f6f4f0;
-  --surface: #ffffff;
-  --surface-alt: #efece6;
-  --md-surface-low: #faf8f5;
+  --md-sys-color-primary: #9e2a16;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #fdf2ef;
+  --md-sys-color-on-primary-container: #7f2010;
+  --md-sys-color-surface: #f6f4f0;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #faf8f5;
+  --md-sys-color-surface-container: #efece6;
+  --md-sys-color-on-surface: #181c1a;
+  --md-sys-color-on-surface-variant: #525754;
+  --md-sys-color-outline: #c4bfb6;
+  --md-sys-color-outline-variant: #dfd9ce;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --bg: var(--md-sys-color-surface);
+  --surface: var(--md-sys-color-surface-container-lowest);
+  --surface-alt: var(--md-sys-color-surface-container);
+  --md-surface-low: var(--md-sys-color-surface-container-low);
   --md-elevation-1: 0 1px 3px rgba(24, 28, 26, 0.08), 0 1px 2px rgba(24, 28, 26, 0.04);
   --md-elevation-2: 0 4px 12px rgba(24, 28, 26, 0.1), 0 2px 4px rgba(24, 28, 26, 0.05);
-  --text: #181c1a;
-  --muted: #525754;
-  --accent: #9e2a16;
-  --accent-hover: #7f2010;
-  --accent-soft: #fdf2ef;
-  --border: #dfd9ce;
+  --text: var(--md-sys-color-on-surface);
+  --muted: var(--md-sys-color-on-surface-variant);
+  --accent: var(--md-sys-color-primary);
+  --accent-hover: var(--md-sys-color-on-primary-container);
+  --accent-soft: var(--md-sys-color-primary-container);
+  --border: var(--md-sys-color-outline-variant);
   --shadow: var(--md-elevation-1);
 }
 
@@ -28,7 +43,7 @@ html, body {
 body {
   display: flex;
   flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -161,8 +176,8 @@ main.container {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  padding: 0.55rem 0.95rem;
-  min-height: 40px;
+  padding: 0.55rem 1rem;
+  min-height: 48px;
   border-radius: 8px;
   cursor: pointer;
   font-size: 0.9rem;
@@ -1087,6 +1102,20 @@ tr:hover td {
 
 .btn-pad:active {
   background: var(--surface-alt);
+}
+
+.m3-accordion > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 52px;
+}
+
+.m3-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.m3-accordion[open] > summary {
+  background: var(--md-surface-low);
 }
 
 .footer {

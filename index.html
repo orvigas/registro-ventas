@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Birriería El Muñeco — Panel Financiero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
@@ -48,7 +51,7 @@
     <section id="promoBanner" class="promo-banner" aria-label="Recomendación del día">
       <strong id="promoBannerTitle">Sugerencia del día:</strong>
       <span id="promoBannerText">Calculando recomendación...</span>
-    </section>
+    </details>
 
     <section class="kpis" aria-label="Indicadores clave">
       <article class="kpi-card">
@@ -71,7 +74,7 @@
         <strong class="kpi-value">$1,500.00</strong>
         <span class="kpi-note">Semanal ($6,500/mes)</span>
       </article>
-    </section>
+    </details>
 
     <section class="panel pe-bar-panel" aria-label="Progreso semanal">
       <div class="pe-bar-head">
@@ -81,7 +84,7 @@
       <div class="pe-track">
         <div id="peFill" class="pe-fill" style="width: 0%;"></div>
       </div>
-    </section>
+    </details>
 
     <section class="insights-grid" aria-label="Herramientas de decisión">
       <article class="panel insight-card">
@@ -103,7 +106,7 @@
         </div>
         <div id="topProductosBody" class="insight-body">Sin ventas registradas esta semana.</div>
       </article>
-    </section>
+    </details>
     </div>
 
     <section id="posWorkspace" class="pos-workspace" style="display: none;" aria-label="Punto de Venta">
@@ -134,7 +137,7 @@
           <button type="button" id="posCobrarBtn" class="btn-cobrar" disabled>COBRAR $0.00</button>
         </div>
       </aside>
-    </section>
+    </details>
 
     <div id="posMobileBar" class="pos-mobile-bar" style="display: none;">
       <strong id="posMobileTotal">$0.00</strong>
@@ -150,17 +153,18 @@
       <div id="comandasList" class="comandas-grid">
         <p class="muted-empty">No hay cuentas abiertas en este momento.</p>
       </div>
-    </section>
+    </details>
 
-    <section class="panel form-panel" id="ventaFormSection" style="display: none;" aria-label="Captura de ventas por turno">
-      <div class="panel-header">
-        <h2 class="panel-title">Registrar Venta por Turno</h2>
-        <div class="quick-sales" aria-label="Venta rápida 1 toque">
-          <button type="button" class="btn-quick" data-quick-name="Orden de Quesabirrias (2 pzas + consome)" data-quick-price="90" data-quick-turno="Fin de semana (8:00-15:00)">+1 Orden ($90)</button>
-          <button type="button" class="btn-quick" data-quick-name="Quesabirria (pieza)" data-quick-price="45" data-quick-turno="Fin de semana (8:00-15:00)">+1 Quesabirria ($45)</button>
-          <button type="button" class="btn-quick" data-quick-name="Taco de birria (pieza)" data-quick-price="30" data-quick-turno="Fin de semana (8:00-15:00)">+1 Taco ($30)</button>
-          <button type="button" class="btn-quick" data-quick-name="Molote de Tinga" data-quick-price="30" data-quick-turno="Martes a Viernes">+1 Molote ($30)</button>
-        </div>
+    <details class="panel form-panel m3-accordion" id="ventaFormSection" style="display: none;">
+      <summary class="panel-header m3-summary">
+        <span class="panel-title">Captura Manual, Cuadre de Caja y Merma</span>
+        <span class="kpi-note">Toca para expandir</span>
+      </summary>
+      <div class="quick-sales" style="padding: 0.75rem 1.25rem 0;" aria-label="Venta rápida 1 toque">
+        <button type="button" class="btn-quick" data-quick-name="Orden de Quesabirrias (2 pzas + consome)" data-quick-price="90" data-quick-turno="Fin de semana (8:00-15:00)">+1 Orden ($90)</button>
+        <button type="button" class="btn-quick" data-quick-name="Quesabirria (pieza)" data-quick-price="45" data-quick-turno="Fin de semana (8:00-15:00)">+1 Quesabirria ($45)</button>
+        <button type="button" class="btn-quick" data-quick-name="Taco de birria (pieza)" data-quick-price="30" data-quick-turno="Fin de semana (8:00-15:00)">+1 Taco ($30)</button>
+        <button type="button" class="btn-quick" data-quick-name="Molote de Tinga" data-quick-price="30" data-quick-turno="Martes a Viernes">+1 Molote ($30)</button>
       </div>
       <form id="ventaForm" class="venta-form">
         <label>Fecha
@@ -238,7 +242,7 @@
         <button type="button" id="mReportBtn" class="btn-secondary">Reportar Merma</button>
         <span id="mMsg" class="cuadre-result"></span>
       </div>
-    </section>
+    </details>
 
     <crud-panel></crud-panel>
 
@@ -269,7 +273,7 @@
           <tbody></tbody>
         </table>
       </div>
-    </section>
+    </details>
   </main>
 
   <footer class="container footer">
