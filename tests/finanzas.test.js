@@ -1,23 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-
-function toWeekly(monto, periodicidad) {
-  const p = (periodicidad || '').toLowerCase();
-  if (p.includes('mensual')) return monto / 4.3333;
-  if (p.includes('bimestral')) return monto / 8.6667;
-  if (p.includes('quincenal')) return monto / 2;
-  return monto;
-}
-
-function parseCSV(text) {
-  const lines = text.trim().split(/\r?\n/).filter(Boolean);
-  if (lines.length === 0) return { headers: [], rows: [] };
-  const splitLine = (line) => line.split(',').map((cell) => cell.trim());
-  return {
-    headers: splitLine(lines[0]),
-    rows: lines.slice(1).map(splitLine),
-  };
-}
+import { toWeekly, parseCSV } from '../js/supabase.js';
 
 test('toWeekly convierte correctamente periodicidades a semanal', () => {
   assert.equal(Math.round(toWeekly(1950, 'Mensual')), 450);

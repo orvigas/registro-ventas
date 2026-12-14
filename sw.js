@@ -1,9 +1,13 @@
-const CACHE_NAME = 'birria-muneco-v1';
+const CACHE_NAME = 'birria-muneco-v2';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
-  './js/app.js',
+  './js/main.js',
+  './js/supabase.js',
+  './js/kpis.js',
+  './js/ventas.js',
+  './js/crud.js',
   './favicon.ico',
   './assets/icons/site.webmanifest',
   './assets/icons/android-chrome-192x192.png',
