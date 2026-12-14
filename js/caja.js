@@ -21,7 +21,7 @@ export async function refreshTurnoCaja() {
 
   const { data } = await sb
     .from('turnos_caja')
-    .select('id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
+    .select('*')
     .eq('estado', 'abierto')
     .order('id', { ascending: false });
 
@@ -92,7 +92,7 @@ export function initCajaHandlers(onChanged) {
       if (selId) {
         const { data } = await sb
           .from('turnos_caja')
-          .select('id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
+          .select('*')
           .eq('id', Number(selId))
           .single();
         if (data) activeTurnoCaja = data;
