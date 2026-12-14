@@ -124,9 +124,11 @@
 
     <section id="cajaTurnoSection" class="panel caja-bar" style="display: none;" aria-label="Control de turno y caja">
       <div id="cajaOpenBox" class="caja-row" style="display: none;">
-        <select id="cajaSelect" class="search-box" style="min-width: 220px;" aria-label="Turnos abiertos">
-          <option value="">+ Abrir nuevo turno</option>
-        </select>
+        <label class="caja-field">Turnos abiertos
+          <select id="cajaSelect" class="search-box" style="min-width: 220px;" aria-label="Turnos abiertos">
+            <option value="">+ Abrir nuevo turno</option>
+          </select>
+        </label>
         <label class="caja-field">Turno
           <select id="cajaTurnoSel" class="search-box" style="min-width: 180px;">
             <option value="1">Fin de semana (8:00-15:00)</option>
@@ -136,17 +138,21 @@
         <label class="caja-field">Fondo inicial ($)
           <input type="number" id="cajaFondoIni" class="search-box" style="min-width: 130px;" min="0" step="10" value="500" placeholder="Ej. 500.00">
         </label>
-        <button type="button" id="btnAbrirCaja" class="btn-primary" style="align-self: flex-end;">Abrir Turno / Caja</button>
+        <button type="button" id="btnAbrirCaja" class="btn-primary" style="align-self: flex-end; min-height: 44px;">Abrir Turno / Caja</button>
       </div>
       <div id="cajaActiveBox" class="caja-row" style="display: none;">
-        <strong id="cajaStatusText" style="color: var(--md-sys-color-success);">Turno abierto</strong>
-        <input type="text" id="gastoTurnoConcepto" class="search-box" style="min-width: 150px;" placeholder="Gasto turno (ej. Hielo)">
-        <input type="number" id="gastoTurnoMonto" class="search-box" style="min-width: 100px;" min="1" step="0.5" placeholder="Monto ($)">
-        <button type="button" id="btnGastoTurno" class="btn-secondary">Registrar Gasto</button>
+        <strong id="cajaStatusText" style="color: var(--md-sys-color-success); align-self: center;">Turno abierto</strong>
+        <label class="caja-field">Registrar gasto del turno
+          <input type="text" id="gastoTurnoConcepto" class="search-box" style="min-width: 170px;" placeholder="Ej. Hielo y limones">
+        </label>
+        <label class="caja-field">Monto ($)
+          <input type="number" id="gastoTurnoMonto" class="search-box" style="min-width: 110px;" min="1" step="0.5" placeholder="0.00">
+        </label>
+        <button type="button" id="btnGastoTurno" class="btn-secondary" style="align-self: flex-end; min-height: 44px;">Registrar Gasto</button>
         <label class="caja-field">Efectivo contado al cierre ($)
           <input type="number" id="cajaEfectivoCierre" class="search-box" style="min-width: 150px;" min="0" step="0.5" placeholder="Ej. 2500.00">
         </label>
-        <button type="button" id="btnCerrarCaja" class="btn-row danger" style="min-height: 40px;">Cerrar Turno</button>
+        <button type="button" id="btnCerrarCaja" class="btn-row danger" style="align-self: flex-end; min-height: 44px;">Cerrar Turno</button>
       </div>
     </section>
 
