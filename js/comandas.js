@@ -41,11 +41,15 @@ export async function loadComandasAbiertas(onPaid) {
   const list = document.getElementById('comandasList');
   if (!sec || !list || !sb) return;
 
-  const { data, error } = await sb
-    .from('comandas')
-    .select('id,fecha,turno_id,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn)')
-    .in('estado_id', [1, 2, 3])
-    .order('id', { ascending: true });
+  const [{ data, error }, { data: prods }] = await Promise.all([
+    sb
+      .from('comandas')
+      .select('id,fecha,turno_id,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn)')
+      .in('estado_id', [1, 2, 3])
+      .order('id', { ascending: true }),
+    sb.from('productos').select('id,nombre'),
+  ]);
+  const prodMap = new Map((prods || []).map((p) => [p.id, p.nombre]));
 
   if (error || !data || data.length === 0) {
     list.innerHTML = '<p class="muted-empty">No hay cuentas abiertas en este momento.</p>';
@@ -58,7 +62,7 @@ export async function loadComandasAbiertas(onPaid) {
       id: it.id,
       producto_id: it.producto_id,
       producto_custom: it.producto_custom,
-      producto: it.producto_custom || `Producto #${it.producto_id || ''}`,
+      producto: it.producto_custom || prodMap.get(it.producto_id) || `Producto #${it.producto_id || ''}`,
       unidades: it.cantidad,
       precio: Number(it.precio_unitario_mxn),
       total: Number(it.subtotal_mxn),
