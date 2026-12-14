@@ -173,6 +173,14 @@ async function loadCSV(filePath) {
     }
   }
   const res = await fetch(filePath);
+  if (!res.ok) {
+    currentHeaders = [];
+    currentRows = [];
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+    statusMsg.textContent = `Sin registros en ${tableName || filePath}.`;
+    return;
+  }
   const parsed = parseCSV(await res.text());
   currentHeaders = parsed.headers;
   currentRows = parsed.rows;
