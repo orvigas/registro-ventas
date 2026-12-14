@@ -509,16 +509,20 @@ async function updateKPIs() {
       const day = now.getDay() === 0 ? 7 : now.getDay();
       const monday = new Date(now);
       monday.setDate(now.getDate() - day + 1);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
       const mondayIso = monday.toISOString().split('T')[0];
+      const sundayIso = sunday.toISOString().split('T')[0];
       const { data: weekSales } = await sb
         .from('ventas_turno')
         .select('ingreso_bruto_mxn')
-        .gte('fecha', mondayIso);
+        .gte('fecha', mondayIso)
+        .lte('fecha', sundayIso);
       const ventaSem = (weekSales || []).reduce((s, r) => s + (Number(r.ingreso_bruto_mxn) || 0), 0);
       const pct = pe > 0 ? Math.min(100, (ventaSem / pe) * 100) : 0;
       peFill.style.width = `${pct.toFixed(1)}%`;
       peFill.classList.toggle('ok', ventaSem >= pe);
-      peText.textContent = `${fmtMXN(ventaSem)} / ${fmtMXN(pe)} (${pct.toFixed(0)}%)`;
+      peText.textContent = `(${mondayIso} al ${sundayIso}) ${fmtMXN(ventaSem)} / ${fmtMXN(pe)} (${pct.toFixed(0)}%)`;
     }
 
     const carneRow = insumos.rows.find((r) => (r[1] || '').toLowerCase().includes('carne'));

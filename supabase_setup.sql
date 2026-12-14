@@ -199,17 +199,7 @@ from (values
 ) as v(concepto, categoria, tipo_gasto, monto, periodicidad, metodo, notas)
 join public.metodos_pago m on m.nombre = v.metodo;
 
--- Ventas por turno iniciales (3FN)
-insert into public.ventas_turno (fecha, turno_id, producto_custom, unidades_vendidas, precio_venta_mxn, costo_empaque_unitario_mxn, metodo_pago_id, notas)
-select '2026-12-13', t.id, v.producto, v.unidades, v.precio, 4.00, m.id, v.notas
-from (values
-  ('Fin de semana (8:00-15:00)', 'Mix Birria / Quesabirrias / Consomé', 1, 10000.00, 'Efectivo / Transferencia', 'Venta semanal reportada en semana buena (quincena/festividad)'),
-  ('Martes a Viernes', 'Molotes', 140, 25.00, 'Efectivo / Transferencia', '140 molotes x $25 = $3500 en semana buena'),
-  ('Fin de semana (8:00-15:00)', 'Mix Birria / Quesabirrias / Consomé', 1, 3000.00, 'Efectivo / Transferencia', 'Venta semanal reportada en semana mala'),
-  ('Martes a Viernes', 'Molotes', 60, 25.00, 'Efectivo / Transferencia', '60 molotes x $25 = $1500 en semana mala')
-) as v(turno, producto, unidades, precio, metodo, notas)
-join public.turnos t on t.nombre = v.turno
-join public.metodos_pago m on m.nombre = v.metodo;
+-- Ventas por turno inicia en cero para captura real (sin datos ficticios)
 
 -- Promociones iniciales (3FN)
 insert into public.promociones (turno_id, nombre_promocion, productos_incluidos, precio_regular_mxn, precio_promo_mxn, costo_real_estimado_mxn, margen_porcentaje, objetivo_financiero, notas)
