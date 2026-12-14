@@ -281,6 +281,96 @@ function renderVentasDia(baseRows, headers) {
 
 async function loadVentasDiaView() {
   statusMsg.textContent = 'Cargando ventas del día...';
+  const fechaSel = diaFiltro ? diaFiltro.value : new Date().toISOString().split('T')[0];
+  if (sb) {
+    const { data, error } = await sb
+      .from('ventas_turno')
+      .select('id,fecha,turnos(nombre),catalogo_productos(nombre),producto_custom,unidades_vendidas,precio_venta_mxn,ingreso_bruto_mxn,costo_empaque_unitario_mxn,metodos_pago(nombre),notas')
+      .eq('fecha', fechaSel)
+      .order('id', { ascending: true });
+
+    if (!error && data) {
+      const headers = ['fecha', 'turno', 'producto', 'unidades', 'precio', 'ingreso', 'empaque', 'metodo_pago', 'notas'];
+      const mapped = data.map((r) => ({
+        id: r.id,
+        row: [
+          r.fecha,
+          r.turnos ? r.turnos.nombre : '',
+          r.producto_custom || (r.catalogo_productos ? r.catalogo_productos.nombre : ''),
+          String(r.unidades_vendidas),
+          String(r.precio_venta_mxn),
+          String(r.ingreso_bruto_mxn),
+          String(r.costo_empaque_unitario_mxn),
+          r.metodos_pago ? r.metodos_pago.nombre : '',
+          r.notas || '',
+        ],
+      }));
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
+      const trHead = document.createElement('tr');
+      [...headers, 'acciones'].forEach((h) => {
+        const th = document.createElement('th');
+        th.textContent = h.replace(/_/g, ' ');
+        trHead.appendChild(th);
+      });
+      thead.appendChild(trHead);
+
+      if (mapped.length === 0) {
+        statusMsg.textContent = `Sin ventas registradas para el ${fechaSel}.`;
+        return;
+      }
+
+      const totalDia = mapped.reduce((acc, m) => acc + (Number(m.row[5]) || 0), 0);
+      const totalEf = mapped.filter((m) => /^efectivo$/i.test(m.row[7])).reduce((a, m) => a + (Number(m.row[5]) || 0), 0);
+      const totalTr = mapped.filter((m) => /^transferencia$/i.test(m.row[7])).reduce((a, m) => a + (Number(m.row[5]) || 0), 0);
+      statusMsg.textContent = `${mapped.length} venta(s) el ${fechaSel} — Total: ${fmtMXN(totalDia)} | Efectivo: ${fmtMXN(totalEf)} | Transferencia: ${fmtMXN(totalTr)}`;
+
+      mapped.forEach(({ id, row }) => {
+        const tr = document.createElement('tr');
+        headers.forEach((h, idx) => {
+          const td = document.createElement('td');
+          const rawVal = row[idx];
+          const isCurr = /precio|ingreso|empaque/i.test(h);
+          td.textContent = isCurr ? fmtMXN(Number(rawVal)) : rawVal;
+          if (isCurr || idx === 3) td.classList.add('num', 'col-compact');
+          if (idx === 0) td.classList.add('badge-cell', 'col-compact');
+          tr.appendChild(td);
+        });
+        const tdAct = document.createElement('td');
+        tdAct.className = 'col-compact';
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.className = 'btn-row';
+        btnEdit.textContent = 'Editar';
+        btnEdit.onclick = () => {
+          editingExtraIdx = id;
+          vFecha.value = row[0];
+          vTurno.value = row[1];
+          renderProductosSelect();
+          document.getElementById('vUnidades').value = row[3];
+          vPrecio.value = row[4];
+          document.getElementById('vEmpaque').value = row[6];
+          document.getElementById('vMetodo').value = row[7];
+          document.getElementById('vNotas').value = row[8];
+          vFecha.focus();
+        };
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'btn-row danger';
+        btnDel.style.marginLeft = '0.35rem';
+        btnDel.textContent = 'Eliminar';
+        btnDel.onclick = async () => {
+          await sb.from('ventas_turno').delete().eq('id', id);
+          loadVentasDiaView();
+          updateKPIs();
+        };
+        tdAct.append(btnEdit, btnDel);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+      return;
+    }
+  }
   const res = await fetch('datos/ventas_turno.csv');
   const parsed = parseCSV(await res.text());
   renderVentasDia(parsed.rows, parsed.headers);
