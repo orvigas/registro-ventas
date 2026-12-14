@@ -29,16 +29,10 @@ export async function renderPosMesas() {
     { id: 5, nombre: 'Mesa 4' },
     { id: 6, nombre: 'Mesa 5' },
   ];
-  let limitMesas = 5;
   if (sb) {
-    const [mRes, cRes] = await Promise.all([
-      sb.from('mesas').select('id,nombre').neq('nombre', 'Para llevar').order('id', { ascending: true }),
-      sb.from('configuracion').select('valor').eq('clave', 'numero_mesas').maybeSingle(),
-    ]);
-    if (cRes.data && Number(cRes.data.valor) > 0) limitMesas = Number(cRes.data.valor);
-    if (mRes.data && mRes.data.length > 0) mesas = mRes.data;
+    const { data } = await sb.from('mesas').select('id,nombre').neq('nombre', 'Para llevar').order('id', { ascending: true });
+    if (data && data.length > 0) mesas = data;
   }
-  mesas = mesas.slice(0, limitMesas);
   if (!mesas.some((m) => m.id === posMesa.id) && mesas.length > 0) posMesa = mesas[0];
 
   wrap.innerHTML = '';

@@ -14,7 +14,6 @@ export async function loadConfigForm() {
     data.forEach((r) => { map[r.clave] = r.valor; });
   }
 
-  document.getElementById('cfgMesas').value = map.numero_mesas ?? '5';
   document.getElementById('cfgMerma').value = map.merma_carne_pct ?? '42.5';
   document.getElementById('cfgEmpaque').value = map.costo_empaque_mxn ?? '4.00';
   document.getElementById('cfgFondo').value = map.fondo_caja_inicial_mxn ?? '500.00';
@@ -26,7 +25,6 @@ export async function loadConfigForm() {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const updates = [
-      { clave: 'numero_mesas', valor: document.getElementById('cfgMesas').value },
       { clave: 'merma_carne_pct', valor: document.getElementById('cfgMerma').value },
       { clave: 'costo_empaque_mxn', valor: document.getElementById('cfgEmpaque').value },
       { clave: 'fondo_caja_inicial_mxn', valor: document.getElementById('cfgFondo').value },
