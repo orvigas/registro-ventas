@@ -38,3 +38,23 @@ insert into public.comanda_items (comanda_id, producto_id, cantidad, precio_unit
 select nc.id, p.id, 2, p.precio_mxn
 from nueva_comanda nc, public.catalogo_productos p
 where p.nombre = 'Orden de Quesabirrias (2 pzas + consome)' limit 1;
+
+-- Ventas históricas de las últimas 2 semanas (para probar filtros por fecha y reportes)
+insert into public.ventas_turno (fecha, turno_id, producto_id, unidades_vendidas, precio_venta_mxn, costo_empaque_unitario_mxn, metodo_pago_id, notas)
+select (current_date - offs)::date, t.id, p.id, v.unidades, p.precio_mxn, 4.00, m.id, 'Histórico 2 semanas'
+from unnest(array[14, 10, 7, 3, 1]) as offs
+cross join (values
+  ('Fin de semana (8:00-15:00)', 'Birriamen', 2, 'Efectivo'),
+  ('Fin de semana (8:00-15:00)', 'Orden de Quesabirrias (2 pzas + consome)', 3, 'Transferencia'),
+  ('Martes a Viernes', 'Molote de Tinga', 8, 'Efectivo')
+) as v(turno, prod, unidades, metodo)
+join public.turnos t on t.nombre = v.turno
+join public.catalogo_productos p on p.nombre = v.prod and p.turno_id = t.id
+join public.metodos_pago m on m.nombre = v.metodo;
+
+-- Turno abierto de prueba por operador (para probar toma de caja por admin)
+insert into public.turnos_caja (usuario_id, fecha, turno_id, fondo_inicial_mxn, estado, bloqueado_por_admin, notas)
+select u.id, current_date, 1, 500.00, 'abierto', false, 'Turno demo operador'
+from public.perfiles_usuarios u
+where u.rol = 'operador'
+limit 1;
