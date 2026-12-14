@@ -371,7 +371,7 @@ alter table public.perfiles_usuarios
   add column if not exists activo boolean not null default true;
 
 insert into public.perfiles_usuarios (id, nombre, email, rol)
-select id, 'Cajero', email, 'operador' from auth.users where email = 'biriiaelmuneco@gmail.com'
+select id, 'Cajero', email, 'operador' from auth.users where email = 'birriaelmuneco@gmail.com'
 on conflict (email) do update set rol = 'operador', nombre = 'Cajero';
 
 -- Apertura/Cierre de Turno (Caja) y Gastos de Turno (5FN)
