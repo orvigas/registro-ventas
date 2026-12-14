@@ -1283,11 +1283,14 @@ tr:hover td {
 
 #cajaAlertModal {
   border: none;
+  outline: none;
+  box-shadow: none;
   background: transparent;
   padding: 1rem;
   margin: auto;
   max-width: 420px;
   width: 100%;
+  overflow: visible;
 }
 #cajaAlertModal::backdrop {
   background: rgba(24, 28, 26, 0.55);
@@ -1299,7 +1302,7 @@ tr:hover td {
   border: 1px solid var(--md-sys-color-outline-variant, #dfdbd4);
   border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 20px 50px -12px rgba(24, 28, 26, 0.25);
   animation: cajaModalIn 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 @keyframes cajaModalIn {
