@@ -172,7 +172,17 @@ export function initCajaHandlers(onChanged) {
         .select('id', { count: 'exact', head: true })
         .in('estado_id', [1, 2, 3]);
       if (!errOpen && count > 0) {
-        return window.alert(`No puedes cerrar la caja porque hay ${count} cuenta(s) abierta(s). Cóbralas o cancélalas primero.`);
+        const msg = `No puedes cerrar la caja porque hay ${count} cuenta(s) abierta(s). Cóbralas o cancélalas primero.`;
+        const modal = document.getElementById('cajaAlertModal');
+        const msgEl = document.getElementById('cajaAlertMsg');
+        const closeBtn = document.getElementById('cajaAlertCloseBtn');
+        if (modal && msgEl && closeBtn) {
+          msgEl.textContent = msg;
+          closeBtn.onclick = () => modal.close();
+          modal.showModal();
+          return;
+        }
+        return window.alert(msg);
       }
       const contado = Number(document.getElementById('cajaEfectivoCierre').value);
       if (!Number.isFinite(contado) || contado < 0) return window.alert('Ingresa el efectivo contado al cierre.');

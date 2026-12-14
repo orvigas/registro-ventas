@@ -447,6 +447,16 @@
     </div>
   </div>
 
+  <dialog id="cajaAlertModal" class="pin-modal" style="border: none; background: transparent; padding: 0; max-width: 100vw; max-height: 100vh;">
+    <div class="pin-card" style="max-width: 400px;">
+      <h3 style="margin: 0 0 0.5rem 0;">Cuentas abiertas</h3>
+      <p id="cajaAlertMsg" style="margin: 0 0 1rem 0; color: var(--muted);"></p>
+      <div class="pin-actions">
+        <button type="button" id="cajaAlertCloseBtn" class="btn-primary" style="width: 100%; min-height: 44px;">Entendido</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="js/components/ticket-modal.js"></script>
   <script type="module" src="js/components/crud-panel.js"></script>
