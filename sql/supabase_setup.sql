@@ -117,7 +117,7 @@ begin
   foreach t in array array['turnos','categorias','metodos_pago','catalogo_productos','insumos','mermas','gastos_operativos','ventas_turno','promociones'] loop
     execute format('alter table public.%I enable row level security;', t);
     execute format('drop policy if exists "Acceso publico %s" on public.%I;', t, t);
-    execute format('create policy "Acceso publico %s" on public.%I for all to anon using (true) with check (true);', t, t);
+    execute format('create policy "Acceso publico %s" on public.%I for all to anon, authenticated using (true) with check (true);', t, t);
   end loop;
 end $$;
 
