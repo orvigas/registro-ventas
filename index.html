@@ -284,6 +284,46 @@
       <div id="configMsg" class="form-msg" role="status" aria-live="polite"></div>
     </section>
 
+    <section class="panel form-panel" id="usersAdminSection" style="display: none;" aria-label="Accesos y contraseñas">
+      <div class="panel-header">
+        <h2 class="panel-title">Accesos y Contraseñas</h2>
+      </div>
+      <form id="myPassForm" class="venta-form">
+        <label>Mi Nueva Contraseña (mín. 6 caracteres)
+          <input type="password" id="myNewPass" minlength="6" required placeholder="••••••••">
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-secondary">Actualizar Mi Contraseña</button>
+        </div>
+      </form>
+      <div id="myPassMsg" class="form-msg" role="status" aria-live="polite"></div>
+
+      <form id="newUserForm" class="venta-form" style="border-top: 1px solid var(--border);">
+        <label>Nombre Completo
+          <input type="text" id="nuNombre" required>
+        </label>
+        <label>Correo
+          <input type="email" id="nuEmail" required>
+        </label>
+        <label>Contraseña
+          <input type="password" id="nuPass" minlength="6" required>
+        </label>
+        <label>Rol
+          <select id="nuRol" required>
+            <option value="operador">operador</option>
+            <option value="administrador">administrador</option>
+          </select>
+        </label>
+        <label>PIN Admin (6 dígitos, opcional)
+          <input type="text" id="nuPin" pattern="\d{6}" maxlength="6" placeholder="123456">
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Crear Usuario</button>
+        </div>
+      </form>
+      <div id="newUserMsg" class="form-msg" role="status" aria-live="polite"></div>
+    </section>
+
     <section class="panel">
       <div class="panel-header">
         <nav class="tabs" role="tablist" aria-label="Módulos del sistema">

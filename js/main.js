@@ -4,6 +4,7 @@ import { renderProductosSelect, loadCatalogo, loadMesasSelect, loadVentasDiaView
 import { loadComandasAbiertas } from './comandas.js';
 import { initPos, renderPosMesas } from './pos.js';
 import { loadConfigForm } from './config.js';
+import { initUsersAdmin } from './users-admin.js';
 
 const tabs = document.querySelectorAll('.tabs .tab');
 const searchInput = document.getElementById('searchInput');
@@ -206,6 +207,8 @@ tabs.forEach((tab) => {
     const configSection = document.getElementById('configSection');
     if (configSection) configSection.style.display = (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') ? 'block' : 'none';
     if (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') loadConfigForm();
+    const usersAdminSection = document.getElementById('usersAdminSection');
+    if (usersAdminSection) usersAdminSection.style.display = (tab.dataset.file === 'datos/perfiles_usuarios.csv' && currentRole === 'administrador') ? 'block' : 'none';
     const posWorkspace = document.getElementById('posWorkspace');
     const comandasSection = document.getElementById('comandasSection');
     if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
@@ -309,6 +312,7 @@ async function initSession() {
 
   initCarneCalc();
   initVentasForm(updateKPIs);
+  initUsersAdmin(() => loadCSV('datos/perfiles_usuarios.csv'));
   initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
   renderProductosSelect();
   loadCatalogo();
