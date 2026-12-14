@@ -41,7 +41,7 @@
       </article>
     </section>
 
-    <section class="panel form-panel" aria-label="Captura de ventas por turno">
+    <section class="panel form-panel" id="ventaFormSection" style="display: none;" aria-label="Captura de ventas por turno">
       <div class="panel-header">
         <h2 class="panel-title">Registrar Venta por Turno</h2>
         <button type="button" id="downloadCsvBtn" class="btn-secondary">Descargar ventas_turno.csv</button>
@@ -115,12 +115,16 @@
       <div class="panel-header">
         <nav class="tabs" role="tablist" aria-label="Archivos de datos">
           <button class="tab active" data-file="datos/promociones.csv" role="tab">Promociones</button>
+          <button class="tab" data-view="ventas-dia" role="tab">Ventas del Día</button>
           <button class="tab" data-file="datos/ventas_turno.csv" role="tab">Ventas por Turno</button>
           <button class="tab" data-file="datos/gastos_operativos.csv" role="tab">Gastos Operativos</button>
           <button class="tab" data-file="datos/insumos.csv" role="tab">Insumos</button>
           <button class="tab" data-file="datos/mermas.csv" role="tab">Mermas</button>
         </nav>
-        <input type="search" id="searchInput" class="search-box" placeholder="Filtrar registros...">
+        <div class="header-controls">
+          <input type="date" id="diaFiltro" class="search-box" style="display: none; min-width: 150px;" aria-label="Filtrar por fecha">
+          <input type="search" id="searchInput" class="search-box" placeholder="Filtrar registros...">
+        </div>
       </div>
 
       <div id="statusMsg" class="status-msg">Cargando datos...</div>

@@ -381,6 +381,37 @@ tr:hover td {
   color: #166534;
 }
 
+.header-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn-row {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn-row:hover {
+  background: var(--surface-alt);
+}
+
+.btn-row.danger {
+  color: #b42318;
+  border-color: #f3c5c0;
+}
+
+.btn-row.danger:hover {
+  background: #fef3f2;
+}
+
 .footer {
   padding: 1.75rem 1.25rem 2.25rem;
   text-align: center;

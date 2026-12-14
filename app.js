@@ -95,11 +95,124 @@ async function loadCSV(filePath) {
   }
 }
 
+const ventaFormSection = document.getElementById('ventaFormSection');
+const diaFiltro = document.getElementById('diaFiltro');
+if (diaFiltro) diaFiltro.valueAsDate = new Date();
+
+let editingExtraIdx = null;
+
+function renderVentasDia(baseRows, headers) {
+  const fechaSel = diaFiltro ? diaFiltro.value : new Date().toISOString().split('T')[0];
+  const extras = getExtraVentas();
+  const allDayRows = [
+    ...baseRows.filter((r) => r[0] === fechaSel).map((r) => ({ row: r, extraIdx: -1 })),
+    ...extras.map((r, i) => ({ row: r, extraIdx: i })).filter((item) => item.row[0] === fechaSel),
+  ];
+
+  const fullHeaders = [...headers, 'acciones'];
+  thead.innerHTML = '';
+  tbody.innerHTML = '';
+
+  const trHead = document.createElement('tr');
+  fullHeaders.forEach((h) => {
+    const th = document.createElement('th');
+    th.textContent = h.replace(/_/g, ' ');
+    trHead.appendChild(th);
+  });
+  thead.appendChild(trHead);
+
+  if (allDayRows.length === 0) {
+    statusMsg.textContent = `Sin ventas registradas para el ${fechaSel}.`;
+    return;
+  }
+
+  const totalDia = allDayRows.reduce((acc, item) => acc + (Number(item.row[5]) || 0), 0);
+  statusMsg.textContent = `${allDayRows.length} venta(s) el ${fechaSel} — Total del día: ${fmtMXN(totalDia)}`;
+
+  allDayRows.forEach(({ row, extraIdx }) => {
+    const tr = document.createElement('tr');
+    headers.forEach((h, idx) => {
+      const td = document.createElement('td');
+      const rawVal = (row[idx] ?? '').trim();
+      const isCurr = /mxn|precio|costo|monto|ingreso|margen_pesos/i.test(h);
+      td.textContent = isCurr && rawVal !== '' && !Number.isNaN(Number(rawVal)) ? fmtMXN(Number(rawVal)) : rawVal;
+      if (isCurr || /^\d+(\.\d+)?$/.test(rawVal)) td.classList.add('num', 'col-compact');
+      if (idx === 0) td.classList.add('badge-cell', 'col-compact');
+      tr.appendChild(td);
+    });
+
+    const tdAct = document.createElement('td');
+    tdAct.className = 'col-compact';
+    if (extraIdx >= 0) {
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
+      btnEdit.className = 'btn-row';
+      btnEdit.textContent = 'Editar';
+      btnEdit.onclick = () => {
+        editingExtraIdx = extraIdx;
+        vFecha.value = row[0];
+        document.getElementById('vTurno').value = row[1];
+        const optExists = Array.from(vProducto.options).some((o) => o.value === row[2]);
+        if (optExists) {
+          vProducto.value = row[2];
+          if (vOtroWrap) vOtroWrap.style.display = 'none';
+        } else {
+          vProducto.value = '__otro__';
+          if (vOtroWrap) vOtroWrap.style.display = 'flex';
+          if (vOtroNombre) vOtroNombre.value = row[2];
+        }
+        document.getElementById('vUnidades').value = row[3];
+        vPrecio.value = row[4];
+        document.getElementById('vEmpaque').value = row[6];
+        document.getElementById('vMetodo').value = row[7];
+        document.getElementById('vNotas').value = row[8];
+        vFecha.focus();
+      };
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn-row danger';
+      btnDel.style.marginLeft = '0.35rem';
+      btnDel.textContent = 'Eliminar';
+      btnDel.onclick = () => {
+        const list = getExtraVentas();
+        list.splice(extraIdx, 1);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        loadVentasDiaView();
+      };
+      tdAct.append(btnEdit, btnDel);
+    } else {
+      tdAct.textContent = 'Base CSV';
+    }
+    tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  });
+}
+
+async function loadVentasDiaView() {
+  statusMsg.textContent = 'Cargando ventas del día...';
+  const res = await fetch('datos/ventas_turno.csv');
+  const parsed = parseCSV(await res.text());
+  renderVentasDia(parsed.rows, parsed.headers);
+}
+
+if (diaFiltro) {
+  diaFiltro.addEventListener('change', loadVentasDiaView);
+}
+
 tabs.forEach((tab) => {
   tab.addEventListener('click', () => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
-    loadCSV(tab.dataset.file);
+    const isDia = tab.dataset.view === 'ventas-dia';
+    if (ventaFormSection) ventaFormSection.style.display = isDia ? 'block' : 'none';
+    if (diaFiltro) diaFiltro.style.display = isDia ? 'inline-block' : 'none';
+    searchInput.style.display = isDia ? 'none' : 'inline-block';
+    if (isDia) {
+      loadVentasDiaView();
+    } else {
+      loadCSV(tab.dataset.file);
+    }
   });
 });
 
@@ -238,12 +351,17 @@ if (ventaForm) {
       notas || 'Captura web',
     ];
     const extras = getExtraVentas();
-    extras.push(row);
+    if (editingExtraIdx !== null) {
+      extras[editingExtraIdx] = row;
+      editingExtraIdx = null;
+      setFormMsg('Venta actualizada correctamente.', 'ok');
+    } else {
+      extras.push(row);
+      setFormMsg('Venta registrada correctamente.', 'ok');
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(extras));
     document.getElementById('vNotas').value = '';
-    setFormMsg('Venta registrada correctamente.', 'ok');
-    const ventasTab = document.querySelector('.tab[data-file="datos/ventas_turno.csv"]');
-    if (ventasTab) ventasTab.click();
+    loadVentasDiaView();
   });
 }
 
