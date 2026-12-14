@@ -84,6 +84,7 @@ export async function loadComandasAbiertas(onPaid) {
     `;
 
     const act = card.querySelector('.comanda-actions');
+    act.style.cssText = 'display:flex;justify-content:center;align-items:center;gap:0.4rem;flex-wrap:wrap;';
     card.querySelectorAll('.btn-del-item').forEach((btn) => {
       btn.onclick = async () => {
         const ok = await requireAdminPin(window.__currentRole);
@@ -96,7 +97,10 @@ export async function loadComandasAbiertas(onPaid) {
     const btnCocina = document.createElement('button');
     btnCocina.type = 'button';
     btnCocina.className = 'btn-row';
-    btnCocina.textContent = 'En cocina';
+    btnCocina.title = 'En cocina';
+    btnCocina.setAttribute('aria-label', 'En cocina');
+    btnCocina.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
+    btnCocina.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">skillet</span>';
     btnCocina.onclick = async () => {
       await sb.from('comandas').update({ estado_id: 2 }).eq('id', c.id);
       loadComandasAbiertas(onPaid);
@@ -105,7 +109,10 @@ export async function loadComandasAbiertas(onPaid) {
     const btnTicket = document.createElement('button');
     btnTicket.type = 'button';
     btnTicket.className = 'btn-row';
-    btnTicket.textContent = 'Ticket';
+    btnTicket.title = 'Ver ticket';
+    btnTicket.setAttribute('aria-label', 'Ver ticket');
+    btnTicket.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
+    btnTicket.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">receipt_long</span>';
     btnTicket.onclick = () => openTicketPreview({
       fecha: c.fecha,
       turno: c.turno_id === 1 ? 'Fin de semana' : 'Martes a Viernes',
@@ -118,7 +125,10 @@ export async function loadComandasAbiertas(onPaid) {
     const btnCobrar = document.createElement('button');
     btnCobrar.type = 'button';
     btnCobrar.className = 'btn-row ok';
-    btnCobrar.textContent = 'Cobrar';
+    btnCobrar.title = 'Cobrar cuenta';
+    btnCobrar.setAttribute('aria-label', 'Cobrar cuenta');
+    btnCobrar.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
+    btnCobrar.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">payments</span>';
     btnCobrar.onclick = async () => {
       const metodoEl = document.getElementById('vMetodo');
       const metodoNombre = metodoEl ? metodoEl.value : 'Efectivo';
@@ -143,7 +153,10 @@ export async function loadComandasAbiertas(onPaid) {
     const btnCancel = document.createElement('button');
     btnCancel.type = 'button';
     btnCancel.className = 'btn-row danger';
-    btnCancel.textContent = 'Cancelar';
+    btnCancel.title = 'Cancelar cuenta';
+    btnCancel.setAttribute('aria-label', 'Cancelar cuenta');
+    btnCancel.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
+    btnCancel.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">cancel</span>';
     btnCancel.onclick = async () => {
       const ok = await requireAdminPin(window.__currentRole || 'operador');
       if (!ok) return;
