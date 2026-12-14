@@ -24,7 +24,7 @@ ALTER TABLE turnos_caja
 Permite que un operador valide el PIN de 6 dígitos de un administrador sin exponer la tabla `perfiles_usuarios` por RLS:
 
 ```sql
-CREATE OR REPLACE FUNCTION verify_admin_pin(p_pin TEXT)
+CREATE OR REPLACE FUNCTION verify_admin_pin(p_email TEXT, p_pin TEXT)
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
@@ -32,6 +32,7 @@ AS $$
   SELECT EXISTS (
     SELECT 1 FROM perfiles_usuarios
     WHERE rol = 'administrador'
+      AND LOWER(email) = LOWER(p_email)
       AND pin_admin = p_pin
       AND activo = true
   );

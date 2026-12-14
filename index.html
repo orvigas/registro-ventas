@@ -455,6 +455,23 @@
     </div>
   </dialog>
 
+  <dialog id="adminPinModal" class="caja-alert-dialog">
+    <div class="caja-alert-card">
+      <h3 style="margin: 0 0 0.5rem 0;">Autorización de Administrador</h3>
+      <p style="margin: 0 0 1rem 0; color: var(--muted);">Ingresa el correo y PIN de 6 dígitos del administrador para continuar.</p>
+      <label class="caja-field" style="margin-bottom: 0.75rem;">Correo del Administrador
+        <input type="email" id="adminPinEmail" class="search-box" placeholder="admin@ejemplo.com" autocomplete="off">
+      </label>
+      <label class="caja-field" style="margin-bottom: 1.25rem;">PIN (6 dígitos)
+        <input type="password" id="adminPinCode" class="search-box" maxlength="6" inputmode="numeric" placeholder="••••••" autocomplete="off">
+      </label>
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="button" id="adminPinCancelBtn" class="btn-secondary" style="flex: 1; min-height: 44px;">Cancelar</button>
+        <button type="button" id="adminPinConfirmBtn" class="btn-primary" style="flex: 1; min-height: 44px;">Autorizar</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="js/components/ticket-modal.js"></script>
   <script type="module" src="js/components/crud-panel.js"></script>
