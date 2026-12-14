@@ -89,7 +89,7 @@ export async function refreshTurnoCaja() {
     const lockedForOp = !isAdmin && activeTurnoCaja.bloqueado_por_admin;
     if (posWork) posWork.classList.toggle('pos-locked', lockedForOp);
     if (comandasSec) comandasSec.classList.toggle('pos-locked', lockedForOp);
-    if (lastLockedForOp === true && lockedForOp === false && typeof window.__onCajaSync === 'function') {
+    if (lastLockedForOp !== null && lastLockedForOp !== lockedForOp && typeof window.__onCajaSync === 'function') {
       window.__onCajaSync();
     }
     lastLockedForOp = lockedForOp;
