@@ -315,10 +315,16 @@ async function loadCatalogo() {
   if (sb) {
     const { data, error } = await sb
       .from('catalogo_productos')
-      .select('turno,categoria,nombre,precio_mxn')
+      .select('id,nombre,precio_mxn,turnos(nombre),categorias(nombre)')
       .order('nombre', { ascending: true });
     if (!error && data && data.length > 0) {
-      catalogoProductos = data;
+      catalogoProductos = data.map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        precio_mxn: p.precio_mxn,
+        turno: p.turnos ? p.turnos.nombre : '',
+        categoria: p.categorias ? p.categorias.nombre : '',
+      }));
       renderProductosSelect();
       return;
     }
