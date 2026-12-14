@@ -1,4 +1,6 @@
 import { sb } from './supabase.js';
+import { renderPosMesas } from './pos.js';
+import { loadMesasSelect } from './ventas.js';
 
 export async function loadConfigForm() {
   const sec = document.getElementById('configSection');
@@ -37,6 +39,8 @@ export async function loadConfigForm() {
       return;
     }
     if (cFondo) cFondo.value = document.getElementById('cfgFondo').value;
+    renderPosMesas();
+    loadMesasSelect();
     msg.textContent = 'Configuración guardada en Supabase.';
     msg.className = 'form-msg ok';
   };
