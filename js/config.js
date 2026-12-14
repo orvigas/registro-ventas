@@ -43,3 +43,89 @@ export async function loadConfigForm() {
     msg.className = 'form-msg ok';
   };
 }
+
+let cachedMesas = [];
+
+export async function loadMesasDropdown() {
+  const sel = document.getElementById('mesaSelect');
+  if (!sel || !sb) return;
+  const { data } = await sb.from('mesas').select('id,nombre,capacidad').order('id', { ascending: true });
+  cachedMesas = data || [];
+  sel.innerHTML = '<option value="">+ Crear nueva mesa</option>';
+  cachedMesas.forEach((m) => {
+    const opt = document.createElement('option');
+    opt.value = String(m.id);
+    opt.textContent = `${m.nombre} (${m.capacidad} pers.)`;
+    sel.appendChild(opt);
+  });
+}
+
+export function initMesasUnified() {
+  const sel = document.getElementById('mesaSelect');
+  const form = document.getElementById('mesaUnifiedForm');
+  const delBtn = document.getElementById('mesaDeleteBtn');
+  const subBtn = document.getElementById('mesaSubmitBtn');
+  const msg = document.getElementById('mesaMsg');
+
+  if (sel) {
+    sel.onchange = () => {
+      const m = cachedMesas.find((x) => String(x.id) === sel.value);
+      if (!m) {
+        form.reset();
+        document.getElementById('muCapacidad').value = '4';
+        if (delBtn) delBtn.style.display = 'none';
+        if (subBtn) subBtn.textContent = 'Crear Mesa';
+      } else {
+        document.getElementById('muNombre').value = m.nombre;
+        document.getElementById('muCapacidad').value = String(m.capacidad);
+        if (delBtn) delBtn.style.display = 'inline-block';
+        if (subBtn) subBtn.textContent = 'Guardar Cambios';
+      }
+      if (msg) msg.textContent = '';
+    };
+  }
+
+  if (delBtn) {
+    delBtn.onclick = async () => {
+      const id = sel ? sel.value : '';
+      if (!id || !sb) return;
+      const { error } = await sb.from('mesas').delete().eq('id', Number(id));
+      if (error) {
+        msg.textContent = `Error: ${error.message}`;
+        msg.className = 'form-msg error';
+        return;
+      }
+      msg.textContent = 'Mesa eliminada.';
+      msg.className = 'form-msg ok';
+      await loadMesasDropdown();
+      sel.value = '';
+      sel.onchange();
+      renderPosMesas();
+      loadMesasSelect();
+    };
+  }
+
+  if (form) {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const id = sel ? sel.value : '';
+      const nombre = document.getElementById('muNombre').value.trim();
+      const capacidad = Number(document.getElementById('muCapacidad').value) || 0;
+      const { error } = id
+        ? await sb.from('mesas').update({ nombre, capacidad }).eq('id', Number(id))
+        : await sb.from('mesas').insert([{ nombre, capacidad }]);
+      if (error) {
+        msg.textContent = `Error: ${error.message}`;
+        msg.className = 'form-msg error';
+        return;
+      }
+      msg.textContent = id ? 'Mesa actualizada.' : 'Mesa creada.';
+      msg.className = 'form-msg ok';
+      await loadMesasDropdown();
+      sel.value = '';
+      sel.onchange();
+      renderPosMesas();
+      loadMesasSelect();
+    };
+  }
+}

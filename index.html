@@ -280,6 +280,26 @@
         </div>
       </form>
       <div id="configMsg" class="form-msg" role="status" aria-live="polite"></div>
+
+      <div class="panel-header" style="border-top: 1px solid var(--border);">
+        <h2 class="panel-title">Gestión de Mesas</h2>
+        <select id="mesaSelect" class="search-box" style="min-width: 240px;" aria-label="Seleccionar mesa">
+          <option value="">+ Crear nueva mesa</option>
+        </select>
+      </div>
+      <form id="mesaUnifiedForm" class="venta-form">
+        <label>Nombre de Mesa
+          <input type="text" id="muNombre" required placeholder="Ej. Mesa 6">
+        </label>
+        <label>Capacidad (personas)
+          <input type="number" id="muCapacidad" min="0" step="1" value="4" required>
+        </label>
+        <div class="form-actions" style="gap: 0.5rem;">
+          <button type="button" id="mesaDeleteBtn" class="btn-row danger" style="display: none; min-height: 42px;">Eliminar Mesa</button>
+          <button type="submit" id="mesaSubmitBtn" class="btn-primary">Crear Mesa</button>
+        </div>
+      </form>
+      <div id="mesaMsg" class="form-msg" role="status" aria-live="polite"></div>
     </section>
 
     <section class="panel form-panel" id="usersAdminSection" style="display: none;" aria-label="Gestión de Usuarios">
