@@ -37,6 +37,7 @@ export async function refreshTurnoCaja() {
   const fondoInp = document.getElementById('cajaFondoIni');
 
   if (cajaSel) {
+    const prevVal = cajaSel.value;
     cajaSel.style.display = isAdmin ? 'inline-block' : 'none';
     cajaSel.innerHTML = '<option value="">+ Abrir nuevo turno</option>';
     openList.forEach((t) => {
@@ -45,6 +46,9 @@ export async function refreshTurnoCaja() {
       opt.textContent = `Turno #${t.id} — ${t.turnos ? t.turnos.nombre : 'Turno'} (${fmtMXN(t.fondo_inicial_mxn)})`;
       cajaSel.appendChild(opt);
     });
+    if (prevVal && openList.some((t) => String(t.id) === prevVal)) {
+      cajaSel.value = prevVal;
+    }
     cajaSel.onchange = () => {
       const hasSel = Boolean(cajaSel.value);
       if (btnAbrir) btnAbrir.textContent = hasSel ? 'Seleccionar Turno' : 'Abrir Turno / Caja';
