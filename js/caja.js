@@ -110,6 +110,9 @@ export async function refreshTurnoCaja() {
       const el = document.getElementById(id);
       if (el) el.disabled = Boolean(lockedForOp);
     });
+    if (activeBox) {
+      activeBox.querySelectorAll(':scope > div').forEach((div) => div.classList.toggle('pos-locked', Boolean(lockedForOp)));
+    }
     if (lastLockedForOp !== null && lastLockedForOp !== lockedForOp && typeof window.__onCajaSync === 'function') {
       window.__onCajaSync();
     }
