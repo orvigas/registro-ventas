@@ -309,7 +309,36 @@ const vOtroNombre = document.getElementById('vOtroNombre');
 
 const vTurno = document.getElementById('vTurno');
 const vCategoria = document.getElementById('vCategoria');
-let catalogoProductos = [];
+const FALLBACK_CATALOGO = [
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Orden de Quesabirrias (2 pzas + consome)', precio_mxn: 90 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Quesabirria (pieza)', precio_mxn: 45 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Taco de birria (pieza)', precio_mxn: 30 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Bebidas', nombre: 'Agua de sabor 1 Litro', precio_mxn: 45 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Bebidas', nombre: 'Agua de sabor 1/2 Litro', precio_mxn: 25 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Bebidas', nombre: 'Agua natural 1/5 Litro', precio_mxn: 15 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Bebidas', nombre: 'Refresco', precio_mxn: 30 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Promociones', nombre: 'Promo: Cierre Sin Merma', precio_mxn: 105 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Promociones', nombre: 'Promo: Combo Pareja Birriera', precio_mxn: 190 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Promociones', nombre: 'Promo: Paquete Familiar 10 Tacos', precio_mxn: 270 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Promociones', nombre: 'Promo: Paquete Familiar 6 Quesabirrias + 1/2L Consome', precio_mxn: 295 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Birria', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Champinones', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Chicharron prensado', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Huitlacoche', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Papas con chorizo', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Picadillo', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Queso de hebra', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Setas', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Alimentos', nombre: 'Molote de Tinga', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Bebidas', nombre: 'Agua de sabor 1 Litro', precio_mxn: 45 },
+  { turno: 'Martes a Viernes', categoria: 'Bebidas', nombre: 'Agua de sabor 1/2 Litro', precio_mxn: 25 },
+  { turno: 'Martes a Viernes', categoria: 'Bebidas', nombre: 'Agua natural 1/5 Litro', precio_mxn: 15 },
+  { turno: 'Martes a Viernes', categoria: 'Bebidas', nombre: 'Refresco', precio_mxn: 30 },
+  { turno: 'Martes a Viernes', categoria: 'Promociones', nombre: 'Promo: Combo Entre Semana', precio_mxn: 75 },
+  { turno: 'Martes a Viernes', categoria: 'Promociones', nombre: 'Promo: Trio de Molotes', precio_mxn: 85 },
+];
+
+let catalogoProductos = [...FALLBACK_CATALOGO];
 
 async function loadCatalogo() {
   if (sb) {
