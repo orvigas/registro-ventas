@@ -213,3 +213,36 @@ from (values
   ('Fin de semana (8:00-15:00)', 'Cierre Sin Merma (14:00-15:00)', '2 Quesabirrias + 1 Taco de birria', 120.00, 105.00, 54.68, '47.9%', 'Liquidar carne cocida antes del cierre', 'Activar solo si queda carne cocida al final del turno')
 ) as v(turno, nombre, productos, regular, promo, costo, margen_pct, objetivo, notas)
 join public.turnos t on t.nombre = v.turno;
+
+-- Seguridad y Login con Supabase Auth (OWASP)
+create table if not exists public.perfiles_usuarios (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nombre text not null,
+  email text not null unique,
+  rol text not null check (rol in ('administrador', 'operador'))
+);
+
+alter table public.perfiles_usuarios enable row level security;
+
+create or replace function public.mi_rol()
+returns text
+language sql
+security definer
+stable
+as $$
+  select rol from public.perfiles_usuarios where id = auth.uid();
+$$;
+
+drop policy if exists "Ver propio perfil" on public.perfiles_usuarios;
+create policy "Ver propio perfil" on public.perfiles_usuarios
+  for select to authenticated
+  using (id = auth.uid() or public.mi_rol() = 'administrador');
+
+-- Vincular usuarios creados en Authentication -> Users
+insert into public.perfiles_usuarios (id, nombre, email, rol)
+select id, 'Orlando Villegas', email, 'administrador' from auth.users where email = 'orvigas@gmail.com'
+on conflict (email) do update set rol = 'administrador', nombre = 'Orlando Villegas';
+
+insert into public.perfiles_usuarios (id, nombre, email, rol)
+select id, 'Samantha Gutiérrez', email, 'operador' from auth.users where email = 'dovg.samantha@gmail.com'
+on conflict (email) do update set rol = 'operador', nombre = 'Samantha Gutiérrez';
