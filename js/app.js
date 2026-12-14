@@ -882,8 +882,13 @@ async function initSession() {
   renderProductosSelect();
   loadCatalogo();
   updateKPIs();
-  renderCrudForm('promociones');
-  loadCSV('datos/promociones.csv');
+  if (rol === 'operador') {
+    const diaTab = document.querySelector('.tab[data-view="ventas-dia"]');
+    if (diaTab) diaTab.click();
+  } else {
+    renderCrudForm('promociones');
+    loadCSV('datos/promociones.csv');
+  }
 }
 
 if (loginForm) {
