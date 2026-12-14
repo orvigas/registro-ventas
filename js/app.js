@@ -963,3 +963,23 @@ if (logoutBtn) {
     initSession();
   });
 }
+
+// Registro de Service Worker (PWA) y sincronización offline
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+const OFFLINE_QUEUE_KEY = 'birria_offline_queue';
+async function syncOfflineQueue() {
+  if (!sb || !navigator.onLine) return;
+  const queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+  if (queue.length === 0) return;
+  const { error } = await sb.from('ventas_turno').insert(queue);
+  if (!error) {
+    localStorage.removeItem(OFFLINE_QUEUE_KEY);
+    updateKPIs();
+  }
+}
+window.addEventListener('online', syncOfflineQueue);
