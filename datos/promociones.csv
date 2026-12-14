@@ -1,6 +1,7 @@
 nombre_promocion,dias_aplicacion,productos_incluidos,precio_regular_mxn,precio_promo_mxn,costo_real_estimado_mxn,margen_pesos_mxn,margen_porcentaje,objetivo_financiero,notas
-Combo Pareja Birriera,Sabado y Domingo,2 Ordenes de Quesabirrias + 1 Taco de birria,210.00,190.00,94.00,96.00,50.5%,Subir ticket promedio,Incluye $5 de empaque para llevar; mantiene margen >50%
-Trio de Molotes,Martes a Viernes,3 Molotes de tinga (porcion 45g relleno),90.00,80.00,50.70,29.30,36.6%,Diluye costo de empaque y facilita subir molote suelto a $30,Se entrega en una sola charola ($4 empaque total)
+Combo Pareja Birriera,Sabado y Domingo,2 Ordenes de Quesabirrias + 1 Taco de birria,210.00,190.00,94.00,96.00,50.5%,Subir ticket promedio arriba de $190,Incluye $5 de empaque; 25 combos = $4750 venta
+Paquete Familiar 6 Quesabirrias + 1/2L Consome,Sabado y Domingo,6 Quesabirrias + Consome 1/2 Litro,315.00,295.00,129.96,165.04,55.9%,Alcanzar meta de $11500/sem con ticket alto,Incluye $5 de empaque; margen >55% ideal para domingos
 Paquete Familiar 10 Tacos,Sabado y Domingo,10 Tacos de birria (paga 9 llevate 10),300.00,270.00,128.60,141.40,52.4%,Acelerar rotacion de carne y evitar sobrantes,Incluye $5 de empaque; ideal para pedidos por WhatsApp
-Combo Entre Semana,Martes a Viernes,2 Molotes de tinga (45g) + 1 Bebida,80.00,72.00,43.80,28.20,39.2%,Atraer trafico en dias lentos,Bebida estimada en $10 costo; mejora flujo de martes a viernes
+Trio de Molotes,Martes a Viernes,3 Molotes de tinga (porcion 45g relleno),90.00,85.00,50.70,34.30,40.4%,Respaldar molote suelto a $30 y superar 40% de margen,Se entrega en una sola charola ($4 empaque total)
+Combo Entre Semana,Martes a Viernes,2 Molotes de tinga (45g) + 1 Bebida,80.00,75.00,43.80,31.20,41.6%,Atraer trafico martes a viernes cubriendo nomina,Bebida estimada en $10 costo; mejora flujo entre semana
 Cierre Sin Merma (14:00-15:00),Domingo,2 Quesabirrias + 1 Taco de birria,120.00,105.00,54.68,50.32,47.9%,Liquidar carne cocida antes del cierre,Activar solo si queda carne cocida al final del turno
