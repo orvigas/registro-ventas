@@ -12,6 +12,7 @@ export const FILE_TO_TABLE = {
   'datos/gastos_operativos.csv': 'gastos_operativos',
   'datos/insumos.csv': 'insumos',
   'datos/mermas.csv': 'mermas',
+  'datos/mesas.csv': 'mesas',
 };
 
 export const DATE_COL_BY_TABLE = {

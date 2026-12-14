@@ -41,6 +41,10 @@ export const CRUD_SCHEMAS = {
     { key: 'objetivo_financiero', label: 'Objetivo', type: 'text', required: false },
     { key: 'notas', label: 'Notas', type: 'text', required: false },
   ],
+  mesas: [
+    { key: 'nombre', label: 'Nombre de Mesa', type: 'text', required: true },
+    { key: 'capacidad', label: 'Capacidad (personas)', type: 'number', min: 0, step: '1', required: true },
+  ],
 };
 
 let currentCrudTable = null;

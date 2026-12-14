@@ -1,8 +1,8 @@
 import { sb, FILE_TO_TABLE, DATE_COL_BY_TABLE, fmtMXN, parseCSV } from './supabase.js';
 import { updateKPIs, initCarneCalc } from './kpis.js';
-import { renderProductosSelect, loadCatalogo, loadVentasDiaView, initVentasForm, OFFLINE_QUEUE_KEY } from './ventas.js';
+import { renderProductosSelect, loadCatalogo, loadMesasSelect, loadVentasDiaView, initVentasForm, OFFLINE_QUEUE_KEY } from './ventas.js';
 import { loadComandasAbiertas } from './comandas.js';
-import { initPos } from './pos.js';
+import { initPos, renderPosMesas } from './pos.js';
 
 const tabs = document.querySelectorAll('.tabs .tab');
 const searchInput = document.getElementById('searchInput');
@@ -287,6 +287,10 @@ async function initSession() {
     crudMod.initCrudHandlers((tbl) => {
       loadCSV(`datos/${tbl}.csv`);
       updateKPIs();
+      if (tbl === 'mesas') {
+        loadMesasSelect();
+        renderPosMesas();
+      }
     });
   }
 
