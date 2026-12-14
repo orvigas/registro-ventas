@@ -352,6 +352,9 @@ export function initVentasForm(onUpdated) {
       const metodo_pago_id = document.getElementById('vMetodo').value === 'Transferencia' ? 2 : 1;
       const catProd = !esOtro ? catalogoProductos.find((p) => p.nombre === productoNombre && p.turno === turnoNombre) : null;
 
+      const mesa = document.getElementById('vMesa') ? document.getElementById('vMesa').value : 'Para llevar';
+      const notaFinal = notas ? `${mesa} | ${notas}` : mesa;
+
       const payload = {
         fecha,
         turno_id,
@@ -361,7 +364,7 @@ export function initVentasForm(onUpdated) {
         precio_venta_mxn: precio,
         costo_empaque_unitario_mxn: empaque,
         metodo_pago_id,
-        notas: notas || 'Captura web',
+        notas: notaFinal,
       };
 
       if (!navigator.onLine) {
