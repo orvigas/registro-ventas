@@ -4,7 +4,7 @@ import { renderProductosSelect, loadCatalogo, loadVentasDiaView, initVentasForm,
 import { loadComandasAbiertas } from './comandas.js';
 import { initPos } from './pos.js';
 
-const tabs = document.querySelectorAll('.tab');
+const tabs = document.querySelectorAll('.tabs .tab');
 const searchInput = document.getElementById('searchInput');
 const tableDateFilter = document.getElementById('tableDateFilter');
 const dateChips = document.getElementById('dateChips');
@@ -137,6 +137,7 @@ async function syncDateFilter(tableName, dateCol) {
 }
 
 async function loadCSV(filePath) {
+  if (!filePath) return;
   activeFilePath = filePath;
   statusMsg.textContent = `Cargando ${filePath}...`;
   const tableName = FILE_TO_TABLE[filePath];
