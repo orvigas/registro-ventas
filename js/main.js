@@ -213,8 +213,14 @@ tabs.forEach((tab) => {
     if (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') loadConfigForm();
     const isUsers = tab.dataset.file === 'datos/perfiles_usuarios.csv';
     const usersAdminSection = document.getElementById('usersAdminSection');
+    const dataTablePanel = document.getElementById('dataTable')?.closest('.panel');
     if (usersAdminSection) usersAdminSection.style.display = (isUsers && currentRole === 'administrador') ? 'block' : 'none';
-    if (isUsers && currentRole === 'administrador') loadUsersDropdown();
+    if (dataTablePanel) dataTablePanel.style.display = isUsers ? 'none' : 'block';
+    if (isUsers && currentRole === 'administrador') {
+      if (crudSection) crudSection.style.display = 'none';
+      loadUsersDropdown();
+      return;
+    }
     const posWorkspace = document.getElementById('posWorkspace');
     const comandasSection = document.getElementById('comandasSection');
     if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';

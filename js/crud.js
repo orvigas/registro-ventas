@@ -45,12 +45,6 @@ export const CRUD_SCHEMAS = {
     { key: 'nombre', label: 'Nombre de Mesa', type: 'text', required: true },
     { key: 'capacidad', label: 'Capacidad (personas)', type: 'number', min: 0, step: '1', required: true },
   ],
-  perfiles_usuarios: [
-    { key: 'nombre', label: 'Nombre Completo', type: 'text', required: true },
-    { key: 'email', label: 'Correo', type: 'email', required: true },
-    { key: 'rol', label: 'Rol', type: 'select', options: ['administrador', 'operador'], required: true },
-    { key: 'pin_admin', label: 'PIN Admin (6 dígitos)', type: 'text', required: false },
-  ],
 };
 
 let currentCrudTable = null;
