@@ -206,6 +206,7 @@ tabs.forEach((tab) => {
     const bc = document.getElementById('breadcrumbCurrent');
     if (bc) bc.textContent = tab.textContent.trim();
     const isDia = tab.dataset.view === 'ventas-dia';
+    const isUsers = tab.dataset.file === 'datos/perfiles_usuarios.csv';
     const isReportes = tab.dataset.file === 'datos/ventas_turno.csv';
     document.querySelectorAll('.promo-banner, .kpis, .pe-bar-panel, .insights-grid').forEach((el) => {
       el.style.display = isReportes ? '' : 'none';
@@ -213,7 +214,14 @@ tabs.forEach((tab) => {
     const configSection = document.getElementById('configSection');
     if (configSection) configSection.style.display = (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') ? 'block' : 'none';
     if (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') loadConfigForm();
-    const isUsers = tab.dataset.file === 'datos/perfiles_usuarios.csv';
+    const posWorkspace = document.getElementById('posWorkspace');
+    const comandasSection = document.getElementById('comandasSection');
+    if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
+    if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
+    if (ventaFormSection) ventaFormSection.style.display = isDia ? 'block' : 'none';
+    if (diaFiltro) diaFiltro.style.display = isDia ? 'inline-block' : 'none';
+    searchInput.style.display = isDia ? 'none' : 'inline-block';
+
     const usersAdminSection = document.getElementById('usersAdminSection');
     const dataTablePanel = document.getElementById('dataTable')?.closest('.panel');
     if (usersAdminSection) usersAdminSection.style.display = (isUsers && currentRole === 'administrador') ? 'block' : 'none';
@@ -223,13 +231,6 @@ tabs.forEach((tab) => {
       loadUsersDropdown();
       return;
     }
-    const posWorkspace = document.getElementById('posWorkspace');
-    const comandasSection = document.getElementById('comandasSection');
-    if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
-    if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
-    if (ventaFormSection) ventaFormSection.style.display = isDia ? 'block' : 'none';
-    if (diaFiltro) diaFiltro.style.display = isDia ? 'inline-block' : 'none';
-    searchInput.style.display = isDia ? 'none' : 'inline-block';
     if (isDia) {
       if (crudSection) crudSection.style.display = 'none';
       if (tableDateFilter) tableDateFilter.style.display = 'none';
