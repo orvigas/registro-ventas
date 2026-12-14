@@ -94,7 +94,8 @@ export async function loadComandasAbiertas(onPaid) {
         const ok = await requireAdminPin(window.__currentRole);
         if (!ok) return;
         const itemId = Number(btn.dataset.itemId);
-        await sb.from('comanda_items').delete().eq('id', itemId);
+        const { error: delErr } = await sb.from('comanda_items').delete().eq('id', itemId);
+        if (delErr) return window.alert(`Error al eliminar producto: ${delErr.message}`);
         loadComandasAbiertas(onPaid);
       };
     });
@@ -115,7 +116,8 @@ function createActionButton({ className, title, icon, onClick }) {
       title: 'En cocina',
       icon: 'skillet',
       onClick: async () => {
-        await sb.from('comandas').update({ estado_id: 2 }).eq('id', c.id);
+        const { error: upErr } = await sb.from('comandas').update({ estado_id: 2 }).eq('id', c.id);
+        if (upErr) return window.alert(`Error al actualizar comanda: ${upErr.message}`);
         loadComandasAbiertas(onPaid);
       },
     });
@@ -153,8 +155,12 @@ function createActionButton({ className, title, icon, onClick }) {
           metodo_pago_id,
           notas: `${mesa} | Comanda #${c.id}`,
         }));
-        if (ventasRows.length > 0) await sb.from('ventas_turno').insert(ventasRows);
-        await sb.from('comandas').update({ estado_id: 4, metodo_pago_id }).eq('id', c.id);
+        if (ventasRows.length > 0) {
+          const { error: insErr } = await sb.from('ventas_turno').insert(ventasRows);
+          if (insErr) return window.alert(`Error al registrar venta: ${insErr.message}`);
+        }
+        const { error: payErr } = await sb.from('comandas').update({ estado_id: 4, metodo_pago_id }).eq('id', c.id);
+        if (payErr) return window.alert(`Error al cobrar comanda: ${payErr.message}`);
         loadComandasAbiertas(onPaid);
         if (onPaid) onPaid();
       },
@@ -167,7 +173,8 @@ function createActionButton({ className, title, icon, onClick }) {
       onClick: async () => {
         const ok = await requireAdminPin(window.__currentRole || 'operador');
         if (!ok) return;
-        await sb.from('comandas').update({ estado_id: 5 }).eq('id', c.id);
+        const { error: canErr } = await sb.from('comandas').update({ estado_id: 5 }).eq('id', c.id);
+        if (canErr) return window.alert(`Error al cancelar comanda: ${canErr.message}`);
         loadComandasAbiertas(onPaid);
       },
     });
