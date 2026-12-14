@@ -5,6 +5,10 @@ import { addItemToComanda, loadComandasAbiertas } from './comandas.js';
 export const OFFLINE_QUEUE_KEY = 'birria_offline_queue';
 
 const FALLBACK_CATALOGO = [
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Birriamen', precio_mxn: 125 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Consome chico', precio_mxn: 45 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Orden de birria chica', precio_mxn: 75 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Orden de birria grande', precio_mxn: 115 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Orden de Quesabirrias (2 pzas + consome)', precio_mxn: 90 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Quesabirria (pieza)', precio_mxn: 45 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Taco de birria (pieza)', precio_mxn: 30 },

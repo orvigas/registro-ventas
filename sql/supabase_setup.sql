@@ -140,6 +140,10 @@ insert into public.metodos_pago (nombre) values
 insert into public.catalogo_productos (turno_id, categoria_id, nombre, precio_mxn)
 select t.id, c.id, v.nombre, v.precio
 from (values
+  ('Fin de semana (8:00-15:00)', 'Alimentos', 'Birriamen', 125.00),
+  ('Fin de semana (8:00-15:00)', 'Alimentos', 'Consome chico', 45.00),
+  ('Fin de semana (8:00-15:00)', 'Alimentos', 'Orden de birria chica', 75.00),
+  ('Fin de semana (8:00-15:00)', 'Alimentos', 'Orden de birria grande', 115.00),
   ('Fin de semana (8:00-15:00)', 'Alimentos', 'Orden de Quesabirrias (2 pzas + consome)', 90.00),
   ('Fin de semana (8:00-15:00)', 'Alimentos', 'Quesabirria (pieza)', 45.00),
   ('Fin de semana (8:00-15:00)', 'Alimentos', 'Taco de birria (pieza)', 30.00),
