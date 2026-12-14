@@ -83,7 +83,9 @@ async function loadCSV(filePath) {
     const text = await res.text();
     const parsed = parseCSV(text);
     currentHeaders = parsed.headers;
-    currentRows = parsed.rows;
+    currentRows = filePath.includes('ventas_turno.csv')
+      ? [...parsed.rows, ...getExtraVentas()]
+      : parsed.rows;
     searchInput.value = '';
     renderTable(currentHeaders, currentRows);
   } catch (err) {
@@ -154,6 +156,63 @@ async function updateKPIs() {
   } catch (err) {
     console.error('Error calculando KPIs:', err);
   }
+}
+
+const STORAGE_KEY = 'birria_ventas_extra';
+const getExtraVentas = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+const vFecha = document.getElementById('vFecha');
+const vProducto = document.getElementById('vProducto');
+const vPrecio = document.getElementById('vPrecio');
+const ventaForm = document.getElementById('ventaForm');
+const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+
+if (vFecha) vFecha.valueAsDate = new Date();
+if (vProducto && vPrecio) {
+  vProducto.addEventListener('change', () => {
+    const opt = vProducto.options[vProducto.selectedIndex];
+    if (opt && opt.dataset.price) vPrecio.value = opt.dataset.price;
+  });
+}
+
+if (ventaForm) {
+  ventaForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const unidades = parseFloat(document.getElementById('vUnidades').value) || 0;
+    const precio = parseFloat(vPrecio.value) || 0;
+    const empaque = parseFloat(document.getElementById('vEmpaque').value) || 0;
+    const row = [
+      vFecha.value,
+      document.getElementById('vTurno').value,
+      vProducto.value,
+      String(unidades),
+      precio.toFixed(2),
+      (unidades * precio).toFixed(2),
+      empaque.toFixed(2),
+      document.getElementById('vMetodo').value,
+      document.getElementById('vNotas').value.trim() || 'Captura web',
+    ];
+    const extras = getExtraVentas();
+    extras.push(row);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(extras));
+    document.getElementById('vNotas').value = '';
+    const ventasTab = document.querySelector('.tab[data-file="datos/ventas_turno.csv"]');
+    if (ventasTab) ventasTab.click();
+  });
+}
+
+if (downloadCsvBtn) {
+  downloadCsvBtn.addEventListener('click', async () => {
+    const res = await fetch('datos/ventas_turno.csv');
+    const baseText = await res.text();
+    const extras = getExtraVentas().map((r) => r.join(',')).join('\n');
+    const fullCsv = extras ? `${baseText.trim()}\n${extras}\n` : baseText;
+    const blob = new Blob([fullCsv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ventas_turno.csv';
+    a.click();
+  });
 }
 
 updateKPIs();

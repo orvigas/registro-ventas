@@ -41,6 +41,59 @@
       </article>
     </section>
 
+    <section class="panel form-panel" aria-label="Captura de ventas por turno">
+      <div class="panel-header">
+        <h2 class="panel-title">Registrar Venta por Turno</h2>
+        <button type="button" id="downloadCsvBtn" class="btn-secondary">Descargar ventas_turno.csv</button>
+      </div>
+      <form id="ventaForm" class="venta-form">
+        <label>Fecha
+          <input type="date" id="vFecha" required>
+        </label>
+        <label>Turno
+          <select id="vTurno" required>
+            <option value="Fin de semana (8:00-15:00)">Fin de semana (8:00-15:00)</option>
+            <option value="Martes a Viernes">Martes a Viernes</option>
+          </select>
+        </label>
+        <label>Producto
+          <select id="vProducto" required>
+            <option value="Orden de Quesabirrias (2 pzas + consome)" data-price="90">Orden de Quesabirrias ($90)</option>
+            <option value="Quesabirria (pieza)" data-price="45">Quesabirria ($45)</option>
+            <option value="Taco de birria (pieza)" data-price="30">Taco de birria ($30)</option>
+            <option value="Molote de Tinga" data-price="30">Molote de Tinga ($30)</option>
+            <option value="Combo Pareja Birriera" data-price="190">Combo Pareja Birriera ($190)</option>
+            <option value="Paquete Familiar 6 Quesabirrias + 1/2L Consome" data-price="295">Paquete Familiar 6 Quesabirrias ($295)</option>
+            <option value="Paquete Familiar 10 Tacos" data-price="270">Paquete Familiar 10 Tacos ($270)</option>
+            <option value="Trio de Molotes" data-price="85">Trío de Molotes ($85)</option>
+            <option value="Combo Entre Semana" data-price="75">Combo Entre Semana ($75)</option>
+            <option value="Cierre Sin Merma" data-price="105">Cierre Sin Merma ($105)</option>
+          </select>
+        </label>
+        <label>Unidades
+          <input type="number" id="vUnidades" min="1" value="1" required>
+        </label>
+        <label>Precio Unit. ($)
+          <input type="number" id="vPrecio" step="0.01" min="0" value="90" required>
+        </label>
+        <label>Empaque Unit. ($)
+          <input type="number" id="vEmpaque" step="0.01" min="0" value="4" required>
+        </label>
+        <label>Método de pago
+          <select id="vMetodo" required>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+          </select>
+        </label>
+        <label>Notas
+          <input type="text" id="vNotas" placeholder="Opcional">
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Agregar venta</button>
+        </div>
+      </form>
+    </section>
+
     <section class="panel">
       <div class="panel-header">
         <nav class="tabs" role="tablist" aria-label="Archivos de datos">
