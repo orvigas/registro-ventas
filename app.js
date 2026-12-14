@@ -1,3 +1,15 @@
+const SUPABASE_URL = 'https://uybqfvstrqdwbgwdlwfv.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_D7_z0bK-gVlQ6B69kotZfQ_fdXK7UsK';
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+const FILE_TO_TABLE = {
+  'datos/promociones.csv': 'promociones',
+  'datos/ventas_turno.csv': 'ventas_turno',
+  'datos/gastos_operativos.csv': 'gastos_operativos',
+  'datos/insumos.csv': 'insumos',
+  'datos/mermas.csv': 'mermas',
+};
+
 const tabs = document.querySelectorAll('.tab');
 const searchInput = document.getElementById('searchInput');
 const statusMsg = document.getElementById('statusMsg');
@@ -77,6 +89,18 @@ function renderTable(headers, rows) {
 
 async function loadCSV(filePath) {
   statusMsg.textContent = `Cargando ${filePath}...`;
+  const tableName = FILE_TO_TABLE[filePath];
+  if (sb && tableName) {
+    const { data, error } = await sb.from(tableName).select('*').order('id', { ascending: true });
+    if (!error && data && data.length > 0) {
+      const headers = Object.keys(data[0]).filter((k) => k !== 'id');
+      currentHeaders = headers;
+      currentRows = data.map((row) => headers.map((h) => String(row[h] ?? '')));
+      searchInput.value = '';
+      renderTable(currentHeaders, currentRows);
+      return;
+    }
+  }
   try {
     const res = await fetch(filePath);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
