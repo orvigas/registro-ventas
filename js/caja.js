@@ -60,7 +60,7 @@ export async function refreshTurnoCaja() {
   if (isAdmin) {
     activeTurnoCaja = activeTurnoCaja
       ? openList.find((t) => t.id === activeTurnoCaja.id) || null
-      : null;
+      : openList.find((t) => t.usuario_id === myUid) || null;
   } else {
     activeTurnoCaja = openList.length > 0 ? openList[0] : null;
   }
