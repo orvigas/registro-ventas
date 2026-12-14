@@ -21,15 +21,13 @@ export async function refreshTurnoCaja() {
 
   const { data } = await sb
     .from('turnos_caja')
-    .select('id,usuario_id,fecha,turno_id,fondo_inicial_mxn,bloqueado_por_admin,turnos(nombre),perfiles_usuarios(rol)')
+    .select('id,usuario_id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
     .eq('estado', 'abierto')
     .order('id', { ascending: false });
 
   const openList = (data || []).filter((t) => {
     if (!isAdmin) return true;
-    const ownerRol = t.perfiles_usuarios ? t.perfiles_usuarios.rol : 'operador';
-    if (ownerRol === 'administrador' && t.usuario_id !== myUid) return false;
-    if (ownerRol === 'operador' && t.bloqueado_por_admin && (!activeTurnoCaja || activeTurnoCaja.id !== t.id)) return false;
+    if (t.usuario_id && t.usuario_id !== myUid && t.bloqueado_por_admin) return false;
     return true;
   });
   const cajaSel = document.getElementById('cajaSelect');
