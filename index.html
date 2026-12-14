@@ -138,31 +138,43 @@
         <label class="caja-field">Fondo inicial ($)
           <input type="number" id="cajaFondoIni" class="search-box" style="min-width: 130px;" min="0" step="10" placeholder="Ej. 500.00">
         </label>
-        <button type="button" id="btnAbrirCaja" class="btn-primary" title="Abrir Turno / Caja" aria-label="Abrir Turno / Caja" style="min-width: 44px; min-height: 44px; padding: 0 0.75rem; display: inline-flex; align-items: center; justify-content: center;">
-          <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">lock_open</span>
+        <button type="button" id="btnAbrirCaja" class="btn-primary" title="Abrir Turno / Caja" aria-label="Abrir Turno / Caja" style="min-height: 44px; padding: 0 1rem; border-radius: 10px; display: inline-flex; align-items: center; gap: 0.4rem;">
+          <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">lock_open</span>
+          <span>Abrir Turno / Caja</span>
         </button>
       </div>
-      <div id="cajaActiveBox" style="display: none; flex-direction: column; gap: 0.5rem;">
-        <strong id="cajaStatusText" style="color: var(--md-sys-color-success); font-size: 0.85rem;">Turno abierto</strong>
-        <div class="caja-row" style="align-items: flex-end;">
-          <label class="caja-field">Concepto del gasto
-            <input type="text" id="gastoTurnoConcepto" class="search-box" style="min-width: 160px;" placeholder="Ej. Hielo y limones">
-          </label>
-          <label class="caja-field">Monto ($)
-            <input type="number" id="gastoTurnoMonto" class="search-box" style="min-width: 100px;" min="1" step="0.5" placeholder="Ej. 50.00">
-          </label>
-          <button type="button" id="btnGastoTurno" class="btn-secondary" title="Registrar gasto del turno" aria-label="Registrar gasto del turno" style="min-width: 44px; min-height: 44px; padding: 0 0.75rem; display: inline-flex; align-items: center; justify-content: center;">
-            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">receipt_long</span>
-          </button>
-          <label class="caja-field">Efectivo al cierre ($)
-            <input type="number" id="cajaEfectivoCierre" class="search-box" style="min-width: 140px;" min="0" step="0.5" placeholder="Ej. 2500.00">
-          </label>
-          <button type="button" id="btnSoltarCaja" class="btn-secondary" title="Soltar / Devolver caja al operador" aria-label="Soltar / Devolver caja al operador" style="min-width: 44px; min-height: 44px; padding: 0 0.75rem; display: none; align-items: center; justify-content: center;">
-            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">lock_reset</span>
-          </button>
-          <button type="button" id="btnCerrarCaja" class="btn-row danger" title="Cerrar Turno / Caja" aria-label="Cerrar Turno / Caja" style="min-width: 44px; min-height: 44px; padding: 0 0.75rem; display: inline-flex; align-items: center; justify-content: center;">
-            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">point_of_sale</span>
-          </button>
+      <div id="cajaActiveBox" style="display: none; flex-direction: column; gap: 0.9rem;">
+        <strong id="cajaStatusText" style="color: var(--md-sys-color-success); font-size: 0.9rem;">Turno abierto</strong>
+        <div style="border-top: 1px solid var(--md-sys-color-outline-variant, #dfdbd4); padding-top: 0.75rem;">
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--on-surface, #181c1a);">Registrar gasto del turno</h4>
+          <div class="caja-row" style="align-items: flex-end;">
+            <label class="caja-field">Concepto del gasto
+              <input type="text" id="gastoTurnoConcepto" class="search-box" style="min-width: 180px;" placeholder="Ej. Hielo y limones">
+            </label>
+            <label class="caja-field">Monto ($)
+              <input type="number" id="gastoTurnoMonto" class="search-box" style="min-width: 110px;" min="1" step="0.5" placeholder="Ej. 50.00">
+            </label>
+            <button type="button" id="btnGastoTurno" class="btn-secondary" title="Registrar gasto del turno" style="min-height: 44px; padding: 0 1rem; border-radius: 10px; display: inline-flex; align-items: center; gap: 0.4rem;">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">receipt_long</span>
+              <span>Registrar</span>
+            </button>
+          </div>
+        </div>
+        <div style="border-top: 1px solid var(--md-sys-color-outline-variant, #dfdbd4); padding-top: 0.75rem;">
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--on-surface, #181c1a);">Cierre de caja</h4>
+          <div class="caja-row" style="align-items: flex-end;">
+            <label class="caja-field">Efectivo al cierre ($)
+              <input type="number" id="cajaEfectivoCierre" class="search-box" style="min-width: 150px;" min="0" step="0.5" placeholder="Ej. 2500.00">
+            </label>
+            <button type="button" id="btnSoltarCaja" class="btn-secondary" title="Soltar / Devolver caja al operador" style="min-height: 44px; padding: 0 1rem; border-radius: 10px; display: none; align-items: center; gap: 0.4rem;">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">lock_reset</span>
+              <span>Soltar Caja</span>
+            </button>
+            <button type="button" id="btnCerrarCaja" class="btn-row danger" title="Cerrar Turno / Caja" style="min-height: 44px; padding: 0 1rem; border-radius: 10px; display: inline-flex; align-items: center; gap: 0.4rem;">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">point_of_sale</span>
+              <span>Cerrar Turno</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
