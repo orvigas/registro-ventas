@@ -726,14 +726,134 @@ if (loginForm) {
       return;
     }
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email, nombre: user.nombre, rol: user.rol }));
-    initSession();
+    const exportFilteredBtn = document.getElementById('exportFilteredBtn');
+const exportAllBtn = document.getElementById('exportAllBtn');
+
+function downloadRowsAsCsv(filename, headers, rows) {
+  if (!headers || headers.length === 0) return;
+  const escapeCell = (v) => {
+    const s = String(v ?? '');
+    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [headers.join(','), ...rows.map((r) => r.map(escapeCell).join(','))];
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+if (exportFilteredBtn) {
+  exportFilteredBtn.addEventListener('click', () => {
+    const tableName = FILE_TO_TABLE[activeFilePath] || 'datos';
+    const q = searchInput.value.toLowerCase();
+    const filtered = currentRows.filter((row) =>
+      !q || row.some((cell) => cell.toLowerCase().includes(q))
+    );
+    downloadRowsAsCsv(`${tableName}_filtrado.csv`, currentHeaders, filtered);
+  });
+}
+
+if (exportAllBtn) {
+  exportAllBtn.addEventListener('click', async () => {
+    const tableName = FILE_TO_TABLE[activeFilePath];
+    if (!sb || !tableName) return;
+    const { data, error } = await sb.from(tableName).select('*').order('id', { ascending: true });
+    if (error || !data || data.length === 0) return;
+    const headers = Object.keys(data[0]).filter((k) => k !== 'id');
+    const rows = data.map((row) => headers.map((h) => String(row[h] ?? '')));
+    downloadRowsAsCsv(`${tableName}_completo.csv`, headers, rows);
+  });
+}
+
+initSession();
   });
 }
 
 if (logoutBtn) {
   logoutBtn.addEventListener('click', () => {
     sessionStorage.removeItem(SESSION_KEY);
-    initSession();
+    const exportFilteredBtn = document.getElementById('exportFilteredBtn');
+const exportAllBtn = document.getElementById('exportAllBtn');
+
+function downloadRowsAsCsv(filename, headers, rows) {
+  if (!headers || headers.length === 0) return;
+  const escapeCell = (v) => {
+    const s = String(v ?? '');
+    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [headers.join(','), ...rows.map((r) => r.map(escapeCell).join(','))];
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+if (exportFilteredBtn) {
+  exportFilteredBtn.addEventListener('click', () => {
+    const tableName = FILE_TO_TABLE[activeFilePath] || 'datos';
+    const q = searchInput.value.toLowerCase();
+    const filtered = currentRows.filter((row) =>
+      !q || row.some((cell) => cell.toLowerCase().includes(q))
+    );
+    downloadRowsAsCsv(`${tableName}_filtrado.csv`, currentHeaders, filtered);
+  });
+}
+
+if (exportAllBtn) {
+  exportAllBtn.addEventListener('click', async () => {
+    const tableName = FILE_TO_TABLE[activeFilePath];
+    if (!sb || !tableName) return;
+    const { data, error } = await sb.from(tableName).select('*').order('id', { ascending: true });
+    if (error || !data || data.length === 0) return;
+    const headers = Object.keys(data[0]).filter((k) => k !== 'id');
+    const rows = data.map((row) => headers.map((h) => String(row[h] ?? '')));
+    downloadRowsAsCsv(`${tableName}_completo.csv`, headers, rows);
+  });
+}
+
+initSession();
+  });
+}
+
+const exportFilteredBtn = document.getElementById('exportFilteredBtn');
+const exportAllBtn = document.getElementById('exportAllBtn');
+
+function downloadRowsAsCsv(filename, headers, rows) {
+  if (!headers || headers.length === 0) return;
+  const escapeCell = (v) => {
+    const s = String(v ?? '');
+    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [headers.join(','), ...rows.map((r) => r.map(escapeCell).join(','))];
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+if (exportFilteredBtn) {
+  exportFilteredBtn.addEventListener('click', () => {
+    const tableName = FILE_TO_TABLE[activeFilePath] || 'datos';
+    const q = searchInput.value.toLowerCase();
+    const filtered = currentRows.filter((row) =>
+      !q || row.some((cell) => cell.toLowerCase().includes(q))
+    );
+    downloadRowsAsCsv(`${tableName}_filtrado.csv`, currentHeaders, filtered);
+  });
+}
+
+if (exportAllBtn) {
+  exportAllBtn.addEventListener('click', async () => {
+    const tableName = FILE_TO_TABLE[activeFilePath];
+    if (!sb || !tableName) return;
+    const { data, error } = await sb.from(tableName).select('*').order('id', { ascending: true });
+    if (error || !data || data.length === 0) return;
+    const headers = Object.keys(data[0]).filter((k) => k !== 'id');
+    const rows = data.map((row) => headers.map((h) => String(row[h] ?? '')));
+    downloadRowsAsCsv(`${tableName}_completo.csv`, headers, rows);
   });
 }
 
