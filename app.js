@@ -30,11 +30,17 @@ function renderTable(headers, rows) {
   const isNumericCol = headers.map((_, idx) =>
     rows.some((r) => /^[\$\+\-]?\d[\d,\.]*%?$/.test((r[idx] || '').trim()))
   );
+  const isCompactCol = headers.map((h, idx) =>
+    isNumericCol[idx] ||
+    /fecha|dias|tipo|periodicidad|unidad|metodo/i.test(h) ||
+    rows.some((r) => /^\d{4}-\d{2}-\d{2}$/.test((r[idx] || '').trim()))
+  );
 
   headers.forEach((h, idx) => {
     const th = document.createElement('th');
     th.textContent = h.replace(/_/g, ' ');
     if (isNumericCol[idx]) th.classList.add('num');
+    if (isCompactCol[idx]) th.classList.add('col-compact');
     trHead.appendChild(th);
   });
   thead.appendChild(trHead);
@@ -52,6 +58,7 @@ function renderTable(headers, rows) {
       const val = row[idx] ?? '';
       td.textContent = val;
       if (isNumericCol[idx]) td.classList.add('num');
+      if (isCompactCol[idx]) td.classList.add('col-compact');
       if (idx === 0) td.classList.add('badge-cell');
       tr.appendChild(td);
     });
