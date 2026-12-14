@@ -1326,3 +1326,43 @@ tr:hover td {
   box-shadow: 0 20px 50px -12px rgba(24, 28, 26, 0.25) !important;
   animation: cajaModalIn 200ms cubic-bezier(0.2, 0, 0, 1);
 }
+
+/* Tabs compactos con íconos */
+.tabs .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.72rem;
+  font-size: 0.82rem;
+  min-height: 36px;
+}
+.tabs .tab .material-symbols-outlined {
+  font-size: 17px;
+}
+
+/* Vista de Logs responsiva sin desbordamiento */
+.logs-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.65rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+.logs-filters .search-box {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.logs-filter-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+#logsSection .data-table {
+  font-size: 0.82rem;
+}
+#logsSection .data-table th,
+#logsSection .data-table td {
+  padding: 0.5rem 0.6rem;
+  vertical-align: middle;
+}

@@ -28,15 +28,15 @@
     </div>
     <div id="headerNavWrap" class="container header-nav-wrap" style="display: none;">
       <nav class="tabs" role="tablist" aria-label="Módulos del sistema">
-        <button class="tab active" data-view="ventas-dia" role="tab">1. Pedidos y Caja</button>
-        <button class="tab" data-file="datos/promociones.csv" role="tab">2. Catálogo y Promos</button>
-        <button class="tab admin-only" data-file="datos/insumos.csv" role="tab">3. Inventario</button>
-        <button class="tab admin-only" data-file="datos/mermas.csv" role="tab">4. Mermas</button>
-        <button class="tab admin-only" data-file="datos/gastos_operativos.csv" role="tab">5. Gastos</button>
-        <button class="tab" data-file="datos/ventas_turno.csv" role="tab">6. Reportes</button>
-        <button class="tab admin-only" data-file="datos/mesas.csv" role="tab">7. Configuración</button>
-        <button class="tab admin-only" data-file="datos/perfiles_usuarios.csv" role="tab">8. Usuarios</button>
-        <button class="tab admin-only" data-file="datos/audit_logs.csv" role="tab">9. Logs</button>
+        <button class="tab active" data-view="ventas-dia" role="tab"><span class="material-symbols-outlined" aria-hidden="true">point_of_sale</span><span>Pedidos y Caja</span></button>
+        <button class="tab" data-file="datos/promociones.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">restaurant_menu</span><span>Catálogo</span></button>
+        <button class="tab admin-only" data-file="datos/insumos.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span><span>Inventario</span></button>
+        <button class="tab admin-only" data-file="datos/mermas.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span><span>Mermas</span></button>
+        <button class="tab admin-only" data-file="datos/gastos_operativos.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">payments</span><span>Gastos</span></button>
+        <button class="tab" data-file="datos/ventas_turno.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">analytics</span><span>Reportes</span></button>
+        <button class="tab admin-only" data-file="datos/mesas.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">settings</span><span>Configuración</span></button>
+        <button class="tab admin-only" data-file="datos/perfiles_usuarios.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">group</span><span>Usuarios</span></button>
+        <button class="tab admin-only" data-file="datos/audit_logs.csv" role="tab"><span class="material-symbols-outlined" aria-hidden="true">history</span><span>Logs</span></button>
       </nav>
     </div>
   </header>
@@ -321,7 +321,7 @@
         <h2 class="panel-title">Logs y Auditoría</h2>
         <span id="logsCount" style="font-size:0.85rem;color:var(--muted);">0 registro(s)</span>
       </div>
-      <div class="caja-row" style="align-items:flex-end;margin-bottom:0.75rem;">
+      <div class="logs-filters">
         <label class="caja-field">Desde
           <input type="datetime-local" id="logsFrom" class="search-box">
         </label>
@@ -342,8 +342,10 @@
         <label class="caja-field">Correlation ID
           <input type="text" id="logsCorr" class="search-box" placeholder="UUID o prefijo">
         </label>
-        <button type="button" id="btnLogsSearch" class="btn-primary" style="min-height:42px;border-radius:10px;">Filtrar</button>
-        <button type="button" id="btnLogsClear" class="btn-secondary" style="min-height:42px;border-radius:10px;">Limpiar</button>
+        <div class="logs-filter-actions">
+          <button type="button" id="btnLogsSearch" class="btn-primary" style="min-height:40px;border-radius:10px;flex:1;">Filtrar</button>
+          <button type="button" id="btnLogsClear" class="btn-secondary" style="min-height:40px;border-radius:10px;flex:1;">Limpiar</button>
+        </div>
       </div>
       <div style="overflow-x:auto;">
         <table class="data-table">
