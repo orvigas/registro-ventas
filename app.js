@@ -167,11 +167,22 @@ const vPrecio = document.getElementById('vPrecio');
 const ventaForm = document.getElementById('ventaForm');
 const downloadCsvBtn = document.getElementById('downloadCsvBtn');
 
+const vOtroWrap = document.getElementById('vOtroWrap');
+const vOtroNombre = document.getElementById('vOtroNombre');
+
 if (vFecha) vFecha.valueAsDate = new Date();
 if (vProducto && vPrecio) {
   vProducto.addEventListener('change', () => {
     const opt = vProducto.options[vProducto.selectedIndex];
-    if (opt && opt.dataset.price) vPrecio.value = opt.dataset.price;
+    if (vProducto.value === '__otro__') {
+      if (vOtroWrap) vOtroWrap.style.display = 'flex';
+      vPrecio.value = '';
+      if (vOtroNombre) vOtroNombre.focus();
+    } else {
+      if (vOtroWrap) vOtroWrap.style.display = 'none';
+      if (vOtroNombre) vOtroNombre.value = '';
+      if (opt && opt.dataset.price) vPrecio.value = opt.dataset.price;
+    }
   });
 }
 
@@ -206,10 +217,19 @@ if (ventaForm) {
       return setFormMsg('El costo de empaque no puede ser negativo.', 'error');
     }
 
+    const esOtro = vProducto.value === '__otro__';
+    const productoNombre = esOtro
+      ? (vOtroNombre ? vOtroNombre.value.trim().replace(/,/g, ';') : '')
+      : vProducto.value;
+
+    if (esOtro && !productoNombre) {
+      return setFormMsg('Escribe el nombre del producto o servicio.', 'error');
+    }
+
     const row = [
       fecha,
       document.getElementById('vTurno').value,
-      vProducto.value,
+      productoNombre,
       String(unidades),
       precio.toFixed(2),
       (unidades * precio).toFixed(2),
