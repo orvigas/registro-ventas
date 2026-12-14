@@ -834,30 +834,9 @@ const logoutBtn = document.getElementById('logoutBtn');
 const loginForm = document.getElementById('loginForm');
 const loginMsg = document.getElementById('loginMsg');
 
-const SESSION_KEY = 'birria_session';
-const APP_USERS = [
-  {
-    email: 'orvigas@gmail.com',
-    nombre: 'Orlando Villegas',
-    rol: 'administrador',
-    hash: '000abec0e19a13ceb58ca79f9dc3b9511bfbb62f90e7420219837b572bcaf409',
-  },
-  {
-    email: 'dovg.samantha@gmail.com',
-    nombre: 'Samantha Gutiérrez',
-    rol: 'operador',
-    hash: '3fa5c609dc1010df01d7e702c5deec1e2a581cce1a6af7eb0a855d06da53ec51',
-  },
-];
-
-async function sha256(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 async function initSession() {
-  const raw = sessionStorage.getItem(SESSION_KEY);
-  const session = raw ? JSON.parse(raw) : null;
+  if (!sb) return;
+  const { data: { session } } = await sb.auth.getSession();
   if (!session) {
     if (loginSection) loginSection.style.display = 'flex';
     if (appMain) appMain.style.display = 'none';
@@ -865,7 +844,14 @@ async function initSession() {
     return;
   }
 
-  const { rol, nombre } = session;
+  const { data: perfil } = await sb
+    .from('perfiles_usuarios')
+    .select('nombre,rol')
+    .eq('id', session.user.id)
+    .single();
+
+  const rol = perfil ? perfil.rol : 'operador';
+  const nombre = perfil ? perfil.nombre : session.user.email;
   currentRole = rol;
   if (loginSection) loginSection.style.display = 'none';
   if (appMain) appMain.style.display = 'block';
