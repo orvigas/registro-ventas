@@ -38,6 +38,7 @@ export async function refreshTurnoCaja() {
   const fondoInp = document.getElementById('cajaFondoIni');
 
   if (cajaSel) {
+    cajaSel.style.display = isAdmin ? 'inline-block' : 'none';
     cajaSel.innerHTML = '<option value="">+ Abrir nuevo turno</option>';
     openList.forEach((t) => {
       const opt = document.createElement('option');
