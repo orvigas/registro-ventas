@@ -2,6 +2,7 @@ import { sb, fmtMXN } from './supabase.js';
 import { setPosTurno } from './pos.js';
 
 let activeTurnoCaja = null;
+let lastLockedForOp = null;
 
 export function getActiveTurnoCaja() {
   return activeTurnoCaja;
@@ -88,6 +89,10 @@ export async function refreshTurnoCaja() {
     const lockedForOp = !isAdmin && activeTurnoCaja.bloqueado_por_admin;
     if (posWork) posWork.classList.toggle('pos-locked', lockedForOp);
     if (comandasSec) comandasSec.classList.toggle('pos-locked', lockedForOp);
+    if (lastLockedForOp === true && lockedForOp === false && typeof window.__onCajaSync === 'function') {
+      window.__onCajaSync();
+    }
+    lastLockedForOp = lockedForOp;
 
     const tName = activeTurnoCaja.turnos ? activeTurnoCaja.turnos.nombre : 'Fin de semana (8:00-15:00)';
     setPosTurno(tName);
@@ -100,6 +105,7 @@ export async function refreshTurnoCaja() {
 }
 
 export function initCajaHandlers(onChanged) {
+  if (onChanged) window.__onCajaSync = onChanged;
   const btnAbrir = document.getElementById('btnAbrirCaja');
   const btnGasto = document.getElementById('btnGastoTurno');
   const btnCerrar = document.getElementById('btnCerrarCaja');
