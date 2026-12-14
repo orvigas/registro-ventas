@@ -169,3 +169,57 @@ from (values
 ) as v(turno, categoria, nombre, precio)
 join public.turnos t on t.nombre = v.turno
 join public.categorias c on c.nombre = v.categoria;
+
+-- Insumos iniciales
+insert into public.insumos (fecha_actualizacion, insumo, categoria, unidad_compra, costo_compra_mxn, cantidad_compra, porcentaje_merma, costo_unitario_real_mxn, proveedor, notas) values
+('2026-12-13', 'Carne de res para birria', 'Proteína', 'kg', 169.00, 1, 42.5, 293.91, 'Por confirmar', 'Compra semanal 13-15 kg; merma 40-45% (promedio 42.5%)'),
+('2026-12-13', 'Embalaje / Empaque promedio', 'Empaque', 'orden', 4.00, 1, 0, 4.00, 'Por confirmar', 'Rango reportado $3.00 a $5.00 según tamaño de orden/consomé');
+
+-- Mermas iniciales (3FN)
+insert into public.mermas (fecha, turno_id, insumo_id, cantidad, unidad, costo_unitario_mxn, costo_total_merma_mxn, motivo, notas)
+select '2026-12-13', t.id, i.id, 5.95, 'kg', 169.00, 1005.55, 'Merma por cocción (42.5% de 14 kg)', 'Rango 40-45% sobre 13-15 kg semanales'
+from public.turnos t, public.insumos i
+where t.nombre = 'Fin de semana (8:00-15:00)' and i.insumo = 'Carne de res para birria';
+
+-- Gastos operativos iniciales (3FN)
+insert into public.gastos_operativos (fecha, concepto, categoria, tipo_gasto, monto_mxn, periodicidad, metodo_pago_id, notas)
+select '2026-12-13', v.concepto, v.categoria, v.tipo_gasto, v.monto, v.periodicidad, m.id, v.notas
+from (values
+  ('Renta del local', 'Renta', 'Fijo', 1950.00, 'Mensual', 'Efectivo / Transferencia', 'Equivale a $450.00/semana aprox'),
+  ('Luz eléctrica', 'Servicios', 'Fijo', 800.00, 'Bimestral', 'Efectivo / Transferencia', 'Equivale a $400.00/mes o $92.31/semana aprox'),
+  ('Sueldo de cocinera', 'Mano de Obra', 'Fijo', 1800.00, 'Semanal', 'Efectivo / Transferencia', 'Equivale a $7800.00/mes aprox'),
+  ('Sueldo de administrador', 'Mano de Obra', 'Fijo', 1800.00, 'Semanal', 'Efectivo / Transferencia', 'Equivale a $7800.00/mes aprox'),
+  ('Asistente fines de semana', 'Mano de Obra', 'Fijo', 600.00, 'Semanal', 'Efectivo / Transferencia', '$300.00/dia (Sabado y Domingo)'),
+  ('Sueldo fijo del dueño', 'Sueldo Dueño', 'Fijo', 500.00, 'Semanal', 'Efectivo / Transferencia', 'Base realista ($500/sem); completar a $1500 solo en semanas >$12500'),
+  ('Gas LP promedio', 'Gas/Combustible', 'Variable', 200.00, 'Semanal', 'Efectivo / Transferencia', 'Cocción de birria y molotes'),
+  ('Agua', 'Servicios', 'Variable', 200.00, 'Semanal', 'Efectivo / Transferencia', 'Servicio semanal'),
+  ('Artículos de limpieza', 'Limpieza', 'Variable', 200.00, 'Quincenal', 'Efectivo / Transferencia', 'Equivale a $100.00/semana aprox'),
+  ('Ingredientes Birria (total semanal)', 'Insumos', 'Variable', 3250.00, 'Semanal', 'Efectivo / Transferencia', 'Incluye ~$2366 de carne (14 kg a $169) + chiles/especias/tortillas/queso'),
+  ('Ingredientes Molotes (total semanal)', 'Insumos', 'Variable', 1500.00, 'Semanal', 'Efectivo / Transferencia', 'Masa/papa/guisos/aceite para molotes de martes a viernes')
+) as v(concepto, categoria, tipo_gasto, monto, periodicidad, metodo, notas)
+join public.metodos_pago m on m.nombre = v.metodo;
+
+-- Ventas por turno iniciales (3FN)
+insert into public.ventas_turno (fecha, turno_id, producto_custom, unidades_vendidas, precio_venta_mxn, costo_empaque_unitario_mxn, metodo_pago_id, notas)
+select '2026-12-13', t.id, v.producto, v.unidades, v.precio, 4.00, m.id, v.notas
+from (values
+  ('Fin de semana (8:00-15:00)', 'Mix Birria / Quesabirrias / Consomé', 1, 10000.00, 'Efectivo / Transferencia', 'Venta semanal reportada en semana buena (quincena/festividad)'),
+  ('Martes a Viernes', 'Molotes', 140, 25.00, 'Efectivo / Transferencia', '140 molotes x $25 = $3500 en semana buena'),
+  ('Fin de semana (8:00-15:00)', 'Mix Birria / Quesabirrias / Consomé', 1, 3000.00, 'Efectivo / Transferencia', 'Venta semanal reportada en semana mala'),
+  ('Martes a Viernes', 'Molotes', 60, 25.00, 'Efectivo / Transferencia', '60 molotes x $25 = $1500 en semana mala')
+) as v(turno, producto, unidades, precio, metodo, notas)
+join public.turnos t on t.nombre = v.turno
+join public.metodos_pago m on m.nombre = v.metodo;
+
+-- Promociones iniciales (3FN)
+insert into public.promociones (turno_id, nombre_promocion, productos_incluidos, precio_regular_mxn, precio_promo_mxn, costo_real_estimado_mxn, margen_porcentaje, objetivo_financiero, notas)
+select t.id, v.nombre, v.productos, v.regular, v.promo, v.costo, v.margen_pct, v.objetivo, v.notas
+from (values
+  ('Fin de semana (8:00-15:00)', 'Combo Pareja Birriera', '2 Ordenes de Quesabirrias + 1 Taco de birria', 210.00, 190.00, 94.00, '50.5%', 'Subir ticket promedio arriba de $190', 'Incluye $5 de empaque; 25 combos = $4750 venta'),
+  ('Fin de semana (8:00-15:00)', 'Paquete Familiar 6 Quesabirrias + 1/2L Consome', '6 Quesabirrias + Consome 1/2 Litro', 315.00, 295.00, 129.96, '55.9%', 'Alcanzar meta de $11500/sem con ticket alto', 'Incluye $5 de empaque; margen >55% ideal para domingos'),
+  ('Fin de semana (8:00-15:00)', 'Paquete Familiar 10 Tacos', '10 Tacos de birria (paga 9 llevate 10)', 300.00, 270.00, 128.60, '52.4%', 'Acelerar rotacion de carne y evitar sobrantes', 'Incluye $5 de empaque; ideal para pedidos por WhatsApp'),
+  ('Martes a Viernes', 'Trio de Molotes', '3 Molotes de tinga (porcion 45g relleno)', 90.00, 85.00, 50.70, '40.4%', 'Respaldar molote suelto a $30 y superar 40% de margen', 'Se entrega en una sola charola ($4 empaque total)'),
+  ('Martes a Viernes', 'Combo Entre Semana', '2 Molotes de tinga (45g) + 1 Bebida', 80.00, 75.00, 43.80, '41.6%', 'Atraer trafico martes a viernes cubriendo nomina', 'Bebida estimada en $10 costo; mejora flujo entre semana'),
+  ('Fin de semana (8:00-15:00)', 'Cierre Sin Merma (14:00-15:00)', '2 Quesabirrias + 1 Taco de birria', 120.00, 105.00, 54.68, '47.9%', 'Liquidar carne cocida antes del cierre', 'Activar solo si queda carne cocida al final del turno')
+) as v(turno, nombre, productos, regular, promo, costo, margen_pct, objetivo, notas)
+join public.turnos t on t.nombre = v.turno;
