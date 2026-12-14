@@ -30,8 +30,12 @@ function renderTable(headers, rows) {
   const isNumericCol = headers.map((_, idx) =>
     rows.some((r) => /^[\$\+\-]?\d[\d,\.]*%?$/.test((r[idx] || '').trim()))
   );
+  const isCurrencyCol = headers.map((h) =>
+    /mxn|precio|costo|monto|ingreso|margen_pesos/i.test(h)
+  );
   const isCompactCol = headers.map((h, idx) =>
     isNumericCol[idx] ||
+    isCurrencyCol[idx] ||
     /fecha|dias|tipo|periodicidad|unidad|metodo/i.test(h) ||
     rows.some((r) => /^\d{4}-\d{2}-\d{2}$/.test((r[idx] || '').trim()))
   );
@@ -39,7 +43,7 @@ function renderTable(headers, rows) {
   headers.forEach((h, idx) => {
     const th = document.createElement('th');
     th.textContent = h.replace(/_/g, ' ');
-    if (isNumericCol[idx]) th.classList.add('num');
+    if (isNumericCol[idx] || isCurrencyCol[idx]) th.classList.add('num');
     if (isCompactCol[idx]) th.classList.add('col-compact');
     trHead.appendChild(th);
   });
@@ -55,9 +59,14 @@ function renderTable(headers, rows) {
     const tr = document.createElement('tr');
     headers.forEach((_, idx) => {
       const td = document.createElement('td');
-      const val = row[idx] ?? '';
-      td.textContent = val;
-      if (isNumericCol[idx]) td.classList.add('num');
+      const rawVal = (row[idx] ?? '').trim();
+      const numVal = Number(rawVal);
+      if (isCurrencyCol[idx] && rawVal !== '' && !Number.isNaN(numVal)) {
+        td.textContent = fmtMXN(numVal);
+      } else {
+        td.textContent = rawVal;
+      }
+      if (isNumericCol[idx] || isCurrencyCol[idx]) td.classList.add('num');
       if (isCompactCol[idx]) td.classList.add('col-compact');
       if (idx === 0) td.classList.add('badge-cell');
       tr.appendChild(td);
