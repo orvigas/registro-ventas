@@ -414,8 +414,71 @@ if (vProducto && vPrecio) {
   });
 }
 
-renderProductosSelect();
-loadCatalogo();
+const loginSection = document.getElementById('loginSection');
+const appMain = document.getElementById('appMain');
+const userBar = document.getElementById('userBar');
+const userBadge = document.getElementById('userBadge');
+const logoutBtn = document.getElementById('logoutBtn');
+const loginForm = document.getElementById('loginForm');
+const loginMsg = document.getElementById('loginMsg');
+
+async function initSession() {
+  if (!sb) return;
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    if (loginSection) loginSection.style.display = 'flex';
+    if (appMain) appMain.style.display = 'none';
+    if (userBar) userBar.style.display = 'none';
+    return;
+  }
+
+  const { data: perfil } = await sb
+    .from('perfiles_usuarios')
+    .select('nombre,rol')
+    .eq('id', session.user.id)
+    .single();
+
+  const rol = perfil ? perfil.rol : 'operador';
+  const nombre = perfil ? perfil.nombre : session.user.email;
+
+  if (loginSection) loginSection.style.display = 'none';
+  if (appMain) appMain.style.display = 'block';
+  if (userBar) userBar.style.display = 'flex';
+  if (userBadge) userBadge.textContent = `${nombre} (${rol})`;
+
+  document.querySelectorAll('.admin-only').forEach((el) => {
+    el.style.display = rol === 'administrador' ? 'inline-block' : 'none';
+  });
+
+  renderProductosSelect();
+  loadCatalogo();
+  updateKPIs();
+  loadCSV('datos/promociones.csv');
+}
+
+if (loginForm) {
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (loginMsg) { loginMsg.textContent = 'Verificando...'; loginMsg.className = 'form-msg'; }
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      if (loginMsg) { loginMsg.textContent = 'Correo o contraseña incorrectos.'; loginMsg.className = 'form-msg error'; }
+      return;
+    }
+    initSession();
+  });
+}
+
+if (logoutBtn) {
+  logoutBtn.addEventListener('click', async () => {
+    await sb.auth.signOut();
+    initSession();
+  });
+}
+
+initSession();
 
 if (ventaForm) {
   const formMsg = document.getElementById('formMsg');

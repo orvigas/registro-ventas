@@ -13,11 +13,32 @@
         <h1>Birriería El Muñeco</h1>
         <p class="subtitle">Control Financiero, Costeo y Promociones</p>
       </div>
-      <span class="badge">GitHub Pages Ready</span>
+      <div id="userBar" class="user-bar" style="display: none;">
+        <span class="badge" id="userBadge">—</span>
+        <button type="button" id="logoutBtn" class="btn-secondary btn-logout">Cerrar sesión</button>
+      </div>
     </div>
   </header>
 
-  <main class="container">
+  <section id="loginSection" class="container login-wrap">
+    <div class="panel login-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Iniciar Sesión</h2>
+      </div>
+      <form id="loginForm" class="login-form">
+        <label>Correo electrónico
+          <input type="email" id="loginEmail" required autocomplete="email" placeholder="correo@ejemplo.com">
+        </label>
+        <label>Contraseña
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <button type="submit" class="btn-primary">Entrar</button>
+        <div id="loginMsg" class="form-msg" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
+  <main class="container" id="appMain" style="display: none;">
     <section class="kpis" aria-label="Indicadores clave">
       <article class="kpi-card">
         <span class="kpi-label">Gastos Fijos / Sem</span>
@@ -101,9 +122,9 @@
           <button class="tab active" data-file="datos/promociones.csv" role="tab">Promociones</button>
           <button class="tab" data-view="ventas-dia" role="tab">Ventas del Día</button>
           <button class="tab" data-file="datos/ventas_turno.csv" role="tab">Ventas por Turno</button>
-          <button class="tab" data-file="datos/gastos_operativos.csv" role="tab">Gastos Operativos</button>
-          <button class="tab" data-file="datos/insumos.csv" role="tab">Insumos</button>
-          <button class="tab" data-file="datos/mermas.csv" role="tab">Mermas</button>
+          <button class="tab admin-only" data-file="datos/gastos_operativos.csv" role="tab">Gastos Operativos</button>
+          <button class="tab admin-only" data-file="datos/insumos.csv" role="tab">Insumos</button>
+          <button class="tab admin-only" data-file="datos/mermas.csv" role="tab">Mermas</button>
         </nav>
         <div class="header-controls">
           <input type="date" id="diaFiltro" class="search-box" style="display: none; min-width: 150px;" aria-label="Filtrar por fecha">
