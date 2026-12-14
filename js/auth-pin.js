@@ -25,25 +25,23 @@ function promptAdminCredentials() {
   });
 }
 
+function failPin(msg) {
+  window.alert(msg);
+  return false;
+}
+
 export async function requireAdminPin(currentRole) {
   if (currentRole === 'administrador') return true;
   const creds = await promptAdminCredentials();
   if (!creds || !creds.email || !/^\d{6}$/.test(creds.pin)) {
-    window.alert('Correo o PIN inválido. El PIN debe ser de 6 dígitos.');
-    return false;
+    return failPin('Correo o PIN inválido. El PIN debe ser de 6 dígitos.');
   }
   if (!sb) return false;
   const { data: rpcOk, error: rpcErr } = await sb.rpc('verify_admin_pin', {
     p_email: creds.email,
     p_pin: creds.pin,
   });
-  if (!rpcErr) {
-    if (!rpcOk) {
-      window.alert('Correo o PIN incorrecto. Operación cancelada.');
-      return false;
-    }
-    return true;
-  }
+  if (!rpcErr) return rpcOk ? true : failPin('Correo o PIN incorrecto. Operación cancelada.');
   const { data, error } = await sb
     .from('perfiles_usuarios')
     .select('id')
@@ -51,9 +49,6 @@ export async function requireAdminPin(currentRole) {
     .ilike('email', creds.email)
     .eq('pin_admin', creds.pin)
     .limit(1);
-  if (error || !data || data.length === 0) {
-    window.alert('Correo o PIN incorrecto. Operación cancelada.');
-    return false;
-  }
+  if (error || !data || data.length === 0) return failPin('Correo o PIN incorrecto. Operación cancelada.');
   return true;
 }

@@ -98,75 +98,79 @@ export async function loadComandasAbiertas(onPaid) {
         loadComandasAbiertas(onPaid);
       };
     });
-    const btnCocina = document.createElement('button');
-    btnCocina.type = 'button';
-    btnCocina.className = 'btn-row';
-    btnCocina.title = 'En cocina';
-    btnCocina.setAttribute('aria-label', 'En cocina');
-    btnCocina.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
-    btnCocina.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">skillet</span>';
-    btnCocina.onclick = async () => {
-      await sb.from('comandas').update({ estado_id: 2 }).eq('id', c.id);
-      loadComandasAbiertas(onPaid);
-    };
+function createActionButton({ className, title, icon, onClick }) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = className;
+  btn.title = title;
+  btn.setAttribute('aria-label', title);
+  btn.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
+  btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">${icon}</span>`;
+  btn.onclick = onClick;
+  return btn;
+}
 
-    const btnTicket = document.createElement('button');
-    btnTicket.type = 'button';
-    btnTicket.className = 'btn-row';
-    btnTicket.title = 'Ver ticket';
-    btnTicket.setAttribute('aria-label', 'Ver ticket');
-    btnTicket.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
-    btnTicket.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">receipt_long</span>';
-    btnTicket.onclick = () => openTicketPreview({
-      fecha: c.fecha,
-      turno: c.turno_id === 1 ? 'Fin de semana' : 'Martes a Viernes',
-      mesa,
-      items,
-      total,
-      metodo: 'Por cobrar',
+    const btnCocina = createActionButton({
+      className: 'btn-row',
+      title: 'En cocina',
+      icon: 'skillet',
+      onClick: async () => {
+        await sb.from('comandas').update({ estado_id: 2 }).eq('id', c.id);
+        loadComandasAbiertas(onPaid);
+      },
     });
 
-    const btnCobrar = document.createElement('button');
-    btnCobrar.type = 'button';
-    btnCobrar.className = 'btn-row ok';
-    btnCobrar.title = 'Cobrar cuenta';
-    btnCobrar.setAttribute('aria-label', 'Cobrar cuenta');
-    btnCobrar.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
-    btnCobrar.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">payments</span>';
-    btnCobrar.onclick = async () => {
-      const metodoEl = document.getElementById('vMetodo');
-      const metodoNombre = metodoEl ? metodoEl.value : 'Efectivo';
-      const metodo_pago_id = metodoNombre === 'Transferencia' ? 2 : 1;
-      const ventasRows = items.map((i) => ({
+    const btnTicket = createActionButton({
+      className: 'btn-row',
+      title: 'Ver ticket',
+      icon: 'receipt_long',
+      onClick: () => openTicketPreview({
         fecha: c.fecha,
-        turno_id: c.turno_id,
-        producto_id: i.producto_id,
-        producto_custom: i.producto_custom,
-        unidades_vendidas: i.unidades,
-        precio_venta_mxn: i.precio,
-        costo_empaque_unitario_mxn: 4,
-        metodo_pago_id,
-        notas: `${mesa} | Comanda #${c.id}`,
-      }));
-      if (ventasRows.length > 0) await sb.from('ventas_turno').insert(ventasRows);
-      await sb.from('comandas').update({ estado_id: 4, metodo_pago_id }).eq('id', c.id);
-      loadComandasAbiertas(onPaid);
-      if (onPaid) onPaid();
-    };
+        turno: c.turno_id === 1 ? 'Fin de semana' : 'Martes a Viernes',
+        mesa,
+        items,
+        total,
+        metodo: 'Por cobrar',
+      }),
+    });
 
-    const btnCancel = document.createElement('button');
-    btnCancel.type = 'button';
-    btnCancel.className = 'btn-row danger';
-    btnCancel.title = 'Cancelar cuenta';
-    btnCancel.setAttribute('aria-label', 'Cancelar cuenta');
-    btnCancel.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
-    btnCancel.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">cancel</span>';
-    btnCancel.onclick = async () => {
-      const ok = await requireAdminPin(window.__currentRole || 'operador');
-      if (!ok) return;
-      await sb.from('comandas').update({ estado_id: 5 }).eq('id', c.id);
-      loadComandasAbiertas(onPaid);
-    };
+    const btnCobrar = createActionButton({
+      className: 'btn-row ok',
+      title: 'Cobrar cuenta',
+      icon: 'payments',
+      onClick: async () => {
+        const metodoEl = document.getElementById('vMetodo');
+        const metodoNombre = metodoEl ? metodoEl.value : 'Efectivo';
+        const metodo_pago_id = metodoNombre === 'Transferencia' ? 2 : 1;
+        const ventasRows = items.map((i) => ({
+          fecha: c.fecha,
+          turno_id: c.turno_id,
+          producto_id: i.producto_id,
+          producto_custom: i.producto_custom,
+          unidades_vendidas: i.unidades,
+          precio_venta_mxn: i.precio,
+          costo_empaque_unitario_mxn: 4,
+          metodo_pago_id,
+          notas: `${mesa} | Comanda #${c.id}`,
+        }));
+        if (ventasRows.length > 0) await sb.from('ventas_turno').insert(ventasRows);
+        await sb.from('comandas').update({ estado_id: 4, metodo_pago_id }).eq('id', c.id);
+        loadComandasAbiertas(onPaid);
+        if (onPaid) onPaid();
+      },
+    });
+
+    const btnCancel = createActionButton({
+      className: 'btn-row danger',
+      title: 'Cancelar cuenta',
+      icon: 'cancel',
+      onClick: async () => {
+        const ok = await requireAdminPin(window.__currentRole || 'operador');
+        if (!ok) return;
+        await sb.from('comandas').update({ estado_id: 5 }).eq('id', c.id);
+        loadComandasAbiertas(onPaid);
+      },
+    });
 
     act.append(btnCocina, btnTicket, btnCobrar, btnCancel);
     list.appendChild(card);
