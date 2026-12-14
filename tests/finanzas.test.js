@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toWeekly, parseCSV } from '../js/supabase.js';
+import { toWeekly, parseCSV, fmtMXN, FILE_TO_TABLE, DATE_COL_BY_TABLE } from '../js/supabase.js';
 
 test('toWeekly convierte correctamente periodicidades a semanal', () => {
   assert.equal(Math.round(toWeekly(1950, 'Mensual')), 450);
@@ -15,6 +15,18 @@ test('parseCSV parsea encabezados y filas limpiamente', () => {
   assert.deepEqual(parsed.headers, ['fecha', 'producto', 'precio']);
   assert.equal(parsed.rows.length, 1);
   assert.deepEqual(parsed.rows[0], ['2026-12-13', 'Taco', '30.00']);
+});
+
+test('fmtMXN formatea moneda mexicana con signo de pesos', () => {
+  const res = fmtMXN(1250.5);
+  assert.ok(res.includes('1,250.50') && res.includes('$'));
+});
+
+test('Mapeos FILE_TO_TABLE y DATE_COL_BY_TABLE completos', () => {
+  assert.equal(FILE_TO_TABLE['datos/ventas_turno.csv'], 'ventas_turno');
+  assert.equal(FILE_TO_TABLE['datos/mesas.csv'], 'mesas');
+  assert.equal(DATE_COL_BY_TABLE.insumos, 'fecha_actualizacion');
+  assert.equal(DATE_COL_BY_TABLE.ventas_turno, 'fecha');
 });
 
 test('Punto de equilibrio con nomina y sueldo base ($5,242.31 / 0.4167)', () => {
