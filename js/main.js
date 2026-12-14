@@ -339,7 +339,11 @@ async function initSession() {
   initCarneCalc();
   initVentasForm(updateKPIs);
   initMesasUnified();
-  initCajaHandlers(updateKPIs);
+  initCajaHandlers(() => {
+    loadComandasAbiertas(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
+    loadVentasDiaView(updateKPIs);
+    updateKPIs();
+  });
   initUsersAdmin(() => loadCSV('datos/perfiles_usuarios.csv'));
   initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
   renderProductosSelect();

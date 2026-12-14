@@ -1,4 +1,4 @@
-const CACHE_NAME = 'birria-muneco-v11';
+const CACHE_NAME = 'birria-muneco-v12';
 const ASSETS = [
   './',
   './index.html',
