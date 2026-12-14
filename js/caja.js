@@ -183,6 +183,12 @@ if (sb) {
     })
     .subscribe();
 
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const sec = document.getElementById('cajaTurnoSection');
+    if (sec && sec.style.display !== 'none') refreshTurnoCaja();
+  }, 8000);
+
   window.addEventListener('beforeunload', () => {
     if (window.__currentRole === 'administrador' && activeTurnoCaja) {
       sb.from('turnos_caja').update({ bloqueado_por_admin: false }).eq('id', activeTurnoCaja.id);
