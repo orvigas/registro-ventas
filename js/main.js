@@ -204,6 +204,10 @@ tabs.forEach((tab) => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     const isDia = tab.dataset.view === 'ventas-dia';
+    const isReportes = tab.dataset.file === 'datos/ventas_turno.csv';
+    document.querySelectorAll('.promo-banner, .kpis, .pe-bar-panel, .insights-grid').forEach((el) => {
+      el.style.display = isReportes ? '' : 'none';
+    });
     const configSection = document.getElementById('configSection');
     if (configSection) configSection.style.display = (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') ? 'block' : 'none';
     if (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') loadConfigForm();
