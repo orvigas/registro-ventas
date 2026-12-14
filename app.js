@@ -96,6 +96,11 @@ async function loadCSV(filePath) {
       const headers = Object.keys(data[0]).filter((k) => k !== 'id');
       currentHeaders = headers;
       currentRows = data.map((row) => headers.map((h) => String(row[h] ?? '')));
+      currentDateColIdx = headers.findIndex((h) => /fecha/i.test(h));
+      if (tableDateFilter) {
+        tableDateFilter.value = '';
+        tableDateFilter.style.display = currentDateColIdx >= 0 ? 'inline-block' : 'none';
+      }
       searchInput.value = '';
       renderTable(currentHeaders, currentRows);
       return;
@@ -234,6 +239,7 @@ tabs.forEach((tab) => {
     searchInput.style.display = isDia ? 'none' : 'inline-block';
     if (isDia) {
       if (crudSection) crudSection.style.display = 'none';
+      if (tableDateFilter) tableDateFilter.style.display = 'none';
       loadVentasDiaView();
     } else {
       const tbl = FILE_TO_TABLE[tab.dataset.file];
@@ -243,13 +249,22 @@ tabs.forEach((tab) => {
   });
 });
 
-searchInput.addEventListener('input', (e) => {
-  const q = e.target.value.toLowerCase();
-  const filtered = currentRows.filter((row) =>
-    row.some((cell) => cell.toLowerCase().includes(q))
-  );
+const tableDateFilter = document.getElementById('tableDateFilter');
+let currentDateColIdx = -1;
+
+function applyTableFilters() {
+  const q = searchInput.value.toLowerCase();
+  const d = tableDateFilter ? tableDateFilter.value : '';
+  const filtered = currentRows.filter((row) => {
+    const matchText = !q || row.some((cell) => cell.toLowerCase().includes(q));
+    const matchDate = !d || currentDateColIdx === -1 || (row[currentDateColIdx] || '').startsWith(d);
+    return matchText && matchDate;
+  });
   renderTable(currentHeaders, filtered);
-});
+}
+
+searchInput.addEventListener('input', applyTableFilters);
+if (tableDateFilter) tableDateFilter.addEventListener('change', applyTableFilters);
 
 const fmtMXN = (n) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
