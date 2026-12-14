@@ -201,14 +201,7 @@
       </div>
     </section>
 
-    <section class="panel form-panel" id="crudSection" style="display: none;" aria-label="Gestión CRUD">
-      <div class="panel-header">
-        <h2 class="panel-title" id="crudTitle">Gestionar Registro</h2>
-        <button type="button" id="crudCancelBtn" class="btn-secondary" style="display: none;">Cancelar edición</button>
-      </div>
-      <form id="crudForm" class="venta-form"></form>
-      <div id="crudMsg" class="form-msg" role="status" aria-live="polite"></div>
-    </section>
+    <crud-panel></crud-panel>
 
     <section class="panel">
       <div class="panel-header">
@@ -244,29 +237,11 @@
     <p>Conectado a <strong>Supabase</strong> (con respaldo en <code>datos/</code>).</p>
   </footer>
 
-  <div id="ticketModal" class="ticket-modal" style="display: none;" role="dialog" aria-label="Vista previa de ticket">
-    <div class="ticket-dialog">
-      <div class="panel-header no-print">
-        <h2 class="panel-title">Vista Previa de Ticket</h2>
-        <div class="header-controls">
-          <select id="ticketSize" class="search-box" style="min-width: 110px;" aria-label="Tamaño de papel">
-            <option value="58mm">58 mm</option>
-            <option value="80mm" selected>80 mm</option>
-            <option value="full">Carta / A4</option>
-          </select>
-          <button type="button" id="ticketPrintBtn" class="btn-primary" style="min-width: 100px;">Imprimir</button>
-          <button type="button" id="ticketCloseBtn" class="btn-secondary">Cerrar</button>
-        </div>
-      </div>
-      <div class="ticket-stage">
-        <div id="ticketPaper" class="ticket-paper">
-          <div id="ticketContent"></div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <ticket-modal></ticket-modal>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/components/ticket-modal.js"></script>
+  <script type="module" src="js/components/crud-panel.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
