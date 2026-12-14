@@ -14,3 +14,27 @@ from (values
 join public.turnos t on t.nombre = v.turno
 join public.catalogo_productos p on p.nombre = v.prod and p.turno_id = t.id
 join public.metodos_pago m on m.nombre = v.metodo;
+
+-- Ventas rápidas de prueba
+insert into public.ventas_turno (fecha, turno_id, producto_id, unidades_vendidas, precio_venta_mxn, costo_empaque_unitario_mxn, metodo_pago_id, notas)
+select current_date, t.id, p.id, 1, p.precio_mxn, 4.00, m.id, 'Venta rápida'
+from (values
+  ('Fin de semana (8:00-15:00)', 'Orden de Quesabirrias (2 pzas + consome)'),
+  ('Martes a Viernes', 'Molote de Tinga')
+) as v(turno, prod)
+join public.turnos t on t.nombre = v.turno
+join public.catalogo_productos p on p.nombre = v.prod and p.turno_id = t.id
+join public.metodos_pago m on m.nombre = 'Efectivo';
+
+-- Comanda de prueba en Mesa 1
+with nueva_comanda as (
+  insert into public.comandas (fecha, turno_id, mesa_id, estado_id, metodo_pago_id, notas)
+  select current_date, t.id, ms.id, e.id, mp.id, 'Comanda demo'
+  from public.turnos t, public.mesas ms, public.estados_comanda e, public.metodos_pago mp
+  where t.nombre = 'Fin de semana (8:00-15:00)' and ms.nombre = 'Mesa 1' and e.nombre = 'Cobrada' and mp.nombre = 'Efectivo'
+  returning id
+)
+insert into public.comanda_items (comanda_id, producto_id, cantidad, precio_unitario_mxn)
+select nc.id, p.id, 2, p.precio_mxn
+from nueva_comanda nc, public.catalogo_productos p
+where p.nombre = 'Orden de Quesabirrias (2 pzas + consome)' limit 1;
