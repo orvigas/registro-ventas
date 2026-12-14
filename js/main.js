@@ -208,6 +208,10 @@ tabs.forEach((tab) => {
     const isDia = tab.dataset.view === 'ventas-dia';
     const isConfig = tab.dataset.file === 'datos/mesas.csv';
     const isUsers = tab.dataset.file === 'datos/perfiles_usuarios.csv';
+    const isReportes = tab.dataset.file === 'datos/ventas_turno.csv';
+    document.querySelectorAll('.promo-banner, .kpis, .pe-bar-panel, .insights-grid').forEach((el) => {
+      el.style.display = isReportes ? '' : 'none';
+    });
     const configSection = document.getElementById('configSection');
     if (configSection) configSection.style.display = (isConfig && currentRole === 'administrador') ? 'block' : 'none';
     if (isConfig && currentRole === 'administrador') {
