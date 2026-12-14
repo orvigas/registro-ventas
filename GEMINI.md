@@ -11,10 +11,12 @@ Proyecto de seguimiento financiero, control de costos, mermas y rentabilidad par
   - Precio actual: **\$25.00 MXN** (Recomendación CFO: subir tinga a **\$30.00–\$32.00 MXN**).
 
 ## 2. Estructura de Gastos
-- **Gastos Fijos (\$2,342.31 MXN/semana):**
+- **Gastos Fijos (\$4,742.31 MXN/semana):**
   - Renta del local: \$1,950.00/mes (~\$450.00/sem)
   - Luz eléctrica: \$800.00/bimestre (~\$92.31/sem)
   - Sueldo cocinera: \$1,800.00/semana
+  - Sueldo administrador: \$1,800.00/semana
+  - Asistente fines de semana: \$600.00/semana (\$300/día sáb y dom)
   - Sueldo fijo del dueño: **\$0.00 actual** (Meta recomendada: **\$1,500.00/semana** / \$6,500.00/mes)
 - **Gastos Variables Operativos (\$500.00 MXN/semana):**
   - Gas LP: \$200.00/semana
@@ -32,9 +34,9 @@ Proyecto de seguimiento financiero, control de costos, mermas y rentabilidad par
   - Costo promedio con empaque (\$4): **\$23.40** (Margen: **\$1.60 / 6.4%**)
 
 ## 4. Escenarios Semanales y Punto de Equilibrio
-- **Semana Buena** (\$10,000 birria + \$3,500 molotes = \$13,500): Flujo neto **+\$5,907.69** (sin sueldo dueño).
-- **Semana Promedio** (\$9,000 total): Flujo neto **+\$1,407.69**. Punto de equilibrio actual: **\$5,621.55/semana**.
-- **Semana Mala** (\$3,000 birria + \$1,500 molotes = \$4,500): Pérdida de **-\$3,092.31** si se compran los mismos 14 kg de carne.
+- **Semana Buena** (\$10,000 birria + \$3,500 molotes = \$13,500): Flujo neto **+\$3,507.69** (sin sueldo dueño).
+- **Semana Promedio** (\$9,000 total): Flujo neto **-\$992.31**. Punto de equilibrio actual: **\$11,381.55/semana**.
+- **Semana Mala** (\$3,000 birria + \$1,500 molotes = \$4,500): Pérdida de **-\$5,492.31** si se compran los mismos 14 kg de carne.
 
 ## 5. Archivos de Datos (`datos/`)
 - [insumos.csv](datos/insumos.csv): Precios de compra, mermas y costos reales.

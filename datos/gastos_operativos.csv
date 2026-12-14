@@ -2,6 +2,8 @@ fecha,concepto,categoria,tipo_gasto,monto_mxn,periodicidad,metodo_pago,notas
 2026-12-13,Renta del local,Renta,Fijo,1950.00,Mensual,Por confirmar,Equivale a $450.00/semana aprox
 2026-12-13,Luz eléctrica,Servicios,Fijo,800.00,Bimestral,Por confirmar,Equivale a $400.00/mes o $92.31/semana aprox
 2026-12-13,Sueldo de cocinera,Mano de Obra,Fijo,1800.00,Semanal,Por confirmar,Equivale a $7800.00/mes aprox
+2026-12-13,Sueldo de administrador,Mano de Obra,Fijo,1800.00,Semanal,Por confirmar,Equivale a $7800.00/mes aprox
+2026-12-13,Asistente fines de semana,Mano de Obra,Fijo,600.00,Semanal,Por confirmar,$300.00/dia (Sabado y Domingo)
 2026-12-13,Sueldo fijo del dueño,Sueldo Dueño,Fijo,0.00,Semanal,N/A,ALERTA CFO: Actualmente en $0 (no está generando utilidad para sí mismo)
 2026-12-13,Gas LP promedio,Gas/Combustible,Variable,200.00,Semanal,Por confirmar,Cocción de birria y molotes
 2026-12-13,Agua,Servicios,Variable,200.00,Semanal,Por confirmar,Servicio semanal
