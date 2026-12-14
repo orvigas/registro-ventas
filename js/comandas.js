@@ -1,17 +1,15 @@
 import { sb, fmtMXN } from './supabase.js';
 import { openTicketPreview } from './ticket.js';
 
-const MESA_ID = { 'Para llevar': 1, 'Mesa 1': 2, 'Mesa 2': 3, 'Mesa 3': 4, 'Mesa 4': 5, 'Mesa 5': 6 };
-
-export async function addItemToComanda({ fecha, turno_id, mesaNombre, producto_id, producto_custom, cantidad, precio_unitario_mxn }) {
+export async function addItemToComanda({ fecha, turno_id, mesa_id, mesaNombre, producto_id, producto_custom, cantidad, precio_unitario_mxn }) {
   if (!sb) return { error: { message: 'Sin conexión a Supabase' } };
-  const mesa_id = MESA_ID[mesaNombre] || 1;
+  const mesaIdNum = Number(mesa_id) || 1;
 
   const { data: existentes } = await sb
     .from('comandas')
     .select('id')
     .eq('fecha', fecha)
-    .eq('mesa_id', mesa_id)
+    .eq('mesa_id', mesaIdNum)
     .in('estado_id', [1, 2, 3])
     .order('id', { ascending: false })
     .limit(1);
@@ -21,7 +19,7 @@ export async function addItemToComanda({ fecha, turno_id, mesaNombre, producto_i
   if (!comanda_id) {
     const { data: nueva, error: errCom } = await sb
       .from('comandas')
-      .insert([{ fecha, turno_id, mesa_id, estado_id: 1, notas: mesaNombre }])
+      .insert([{ fecha, turno_id, mesa_id: mesaIdNum, estado_id: 1, notas: mesaNombre }])
       .select('id')
       .single();
     if (errCom) return { error: errCom };

@@ -74,6 +74,21 @@ export function renderProductosSelect() {
   if (filtrados.length > 0) vPrecio.value = String(filtrados[0].precio_mxn);
 }
 
+export async function loadMesasSelect() {
+  const vMesa = document.getElementById('vMesa');
+  if (!vMesa || !sb) return;
+  const { data, error } = await sb.from('mesas').select('id,nombre').order('id', { ascending: true });
+  if (!error && data && data.length > 0) {
+    vMesa.innerHTML = '';
+    data.forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = String(m.id);
+      opt.textContent = m.nombre;
+      vMesa.appendChild(opt);
+    });
+  }
+}
+
 export async function loadCatalogo() {
   if (!sb) return;
   const { data, error } = await sb
@@ -95,6 +110,7 @@ export async function loadCatalogo() {
 let lastEfectivoDia = 0;
 
 function updateCuadre() {
+  loadMesasSelect();
   initTicketModal();
   const cFondo = document.getElementById('cFondo');
   const cContado = document.getElementById('cContado');
@@ -281,6 +297,7 @@ export function initVentasForm(onUpdated) {
     formMsg.className = `form-msg ${type}`;
   };
 
+  loadMesasSelect();
   initTicketModal();
   const cFondo = document.getElementById('cFondo');
   const cContado = document.getElementById('cContado');
@@ -327,10 +344,13 @@ export function initVentasForm(onUpdated) {
       const turnoNombre = btn.dataset.quickTurno;
       const turno_id = turnoNombre.includes('Fin') ? 1 : 2;
       const catProd = catalogoProductos.find((p) => p.nombre === nombre && p.turno === turnoNombre);
-      const mesa = document.getElementById('vMesa') ? document.getElementById('vMesa').value : 'Para llevar';
+      const vMesaEl = document.getElementById('vMesa');
+      const mesa_id = vMesaEl ? vMesaEl.value : 1;
+      const mesa = vMesaEl && vMesaEl.selectedIndex >= 0 ? vMesaEl.options[vMesaEl.selectedIndex].textContent : 'Para llevar';
       const { error } = await addItemToComanda({
         fecha,
         turno_id,
+        mesa_id,
         mesaNombre: mesa,
         producto_id: catProd ? catProd.id : null,
         producto_custom: catProd ? null : nombre,
@@ -368,7 +388,9 @@ export function initVentasForm(onUpdated) {
       const metodo_pago_id = document.getElementById('vMetodo').value === 'Transferencia' ? 2 : 1;
       const catProd = !esOtro ? catalogoProductos.find((p) => p.nombre === productoNombre && p.turno === turnoNombre) : null;
 
-      const mesa = document.getElementById('vMesa') ? document.getElementById('vMesa').value : 'Para llevar';
+      const vMesaEl = document.getElementById('vMesa');
+      const mesa_id = vMesaEl ? vMesaEl.value : 1;
+      const mesa = vMesaEl && vMesaEl.selectedIndex >= 0 ? vMesaEl.options[vMesaEl.selectedIndex].textContent : 'Para llevar';
       const { error } = editingVentaId
         ? await sb.from('ventas_turno').update({
             fecha,
@@ -384,6 +406,7 @@ export function initVentasForm(onUpdated) {
         : await addItemToComanda({
             fecha,
             turno_id,
+            mesa_id,
             mesaNombre: mesa,
             producto_id: catProd ? catProd.id : null,
             producto_custom: catProd ? null : productoNombre,
