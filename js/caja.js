@@ -210,7 +210,7 @@ if (sb) {
     if (document.visibilityState !== 'visible') return;
     const sec = document.getElementById('cajaTurnoSection');
     if (sec && sec.style.display !== 'none') refreshTurnoCaja();
-  }, 8000);
+  }, 3000);
 
   window.addEventListener('beforeunload', () => {
     if (window.__currentRole === 'administrador' && activeTurnoCaja) {
