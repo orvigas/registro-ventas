@@ -1,0 +1,16 @@
+-- Seeder de datos operativos de prueba para Birriería El Muñeco
+-- Ejecutar en Supabase -> SQL Editor para probar Corte de Caja, Barra PE, Top Productos y Tickets.
+
+insert into public.ventas_turno (fecha, turno_id, producto_id, unidades_vendidas, precio_venta_mxn, costo_empaque_unitario_mxn, metodo_pago_id, notas)
+select current_date, t.id, p.id, v.unidades, p.precio_mxn, 4.00, m.id, v.notas
+from (values
+  ('Fin de semana (8:00-15:00)', 'Orden de Quesabirrias (2 pzas + consome)', 4, 'Efectivo', 'Mesa 1 | Demo'),
+  ('Fin de semana (8:00-15:00)', 'Quesabirria (pieza)', 6, 'Transferencia', 'Mesa 2 | Demo'),
+  ('Fin de semana (8:00-15:00)', 'Taco de birria (pieza)', 10, 'Efectivo', 'Para llevar | Demo'),
+  ('Fin de semana (8:00-15:00)', 'Agua de sabor 1 Litro', 3, 'Efectivo', 'Mesa 1 | Demo'),
+  ('Martes a Viernes', 'Molote de Tinga', 12, 'Efectivo', 'Para llevar | Demo'),
+  ('Martes a Viernes', 'Promo: Trio de Molotes', 3, 'Transferencia', 'Mesa 3 | Demo')
+) as v(turno, prod, unidades, metodo, notas)
+join public.turnos t on t.nombre = v.turno
+join public.catalogo_productos p on p.nombre = v.prod and p.turno_id = t.id
+join public.metodos_pago m on m.nombre = v.metodo;
