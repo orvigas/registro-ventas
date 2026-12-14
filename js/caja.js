@@ -8,6 +8,23 @@ export function getActiveTurnoCaja() {
   return activeTurnoCaja;
 }
 
+async function loadGastosTurno(turnoCajaId) {
+  const sumEl = document.getElementById('gastosTurnoSummary');
+  const listEl = document.getElementById('gastosTurnoList');
+  if (!sumEl || !listEl || !sb || !turnoCajaId) return;
+  const { data } = await sb
+    .from('gastos_turno')
+    .select('id,concepto,monto_mxn')
+    .eq('turno_caja_id', turnoCajaId)
+    .order('id', { ascending: false });
+  const rows = data || [];
+  const total = rows.reduce((s, r) => s + Number(r.monto_mxn || 0), 0);
+  sumEl.textContent = `Gastos del turno (${rows.length} · ${fmtMXN(total)})`;
+  listEl.innerHTML = rows.length === 0
+    ? '<li style="color: var(--muted);">Sin gastos registrados en este turno.</li>'
+    : rows.map((r) => `<li style="display:flex;justify-content:space-between;gap:0.5rem;"><span>${r.concepto}</span><strong>${fmtMXN(r.monto_mxn)}</strong></li>`).join('');
+}
+
 export async function refreshTurnoCaja() {
   const sec = document.getElementById('cajaTurnoSection');
   const openBox = document.getElementById('cajaOpenBox');
@@ -101,6 +118,7 @@ export async function refreshTurnoCaja() {
         ? 'Caja en revisión por Administrador — espera un momento.'
         : `Turno #${activeTurnoCaja.id} abierto (${tName}) — Fondo inicial: ${fmtMXN(activeTurnoCaja.fondo_inicial_mxn)}`;
     }
+    await loadGastosTurno(activeTurnoCaja.id);
   }
 }
 
@@ -160,7 +178,7 @@ export function initCajaHandlers(onChanged) {
       if (error) return window.alert(`Error: ${error.message}`);
       document.getElementById('gastoTurnoConcepto').value = '';
       document.getElementById('gastoTurnoMonto').value = '';
-      window.alert(`Gasto de turno registrado (${fmtMXN(monto)}).`);
+      await loadGastosTurno(activeTurnoCaja.id);
       if (onChanged) onChanged();
     };
   }
