@@ -1,12 +1,12 @@
 fecha,concepto,categoria,tipo_gasto,monto_mxn,periodicidad,metodo_pago,notas
-2026-12-13,Renta del local,Renta,Fijo,1950.00,Mensual,Por confirmar,Equivale a $450.00/semana aprox
-2026-12-13,Luz eléctrica,Servicios,Fijo,800.00,Bimestral,Por confirmar,Equivale a $400.00/mes o $92.31/semana aprox
-2026-12-13,Sueldo de cocinera,Mano de Obra,Fijo,1800.00,Semanal,Por confirmar,Equivale a $7800.00/mes aprox
-2026-12-13,Sueldo de administrador,Mano de Obra,Fijo,1800.00,Semanal,Por confirmar,Equivale a $7800.00/mes aprox
-2026-12-13,Asistente fines de semana,Mano de Obra,Fijo,600.00,Semanal,Por confirmar,$300.00/dia (Sabado y Domingo)
+2026-12-13,Renta del local,Renta,Fijo,1950.00,Mensual,Efectivo / Transferencia,Equivale a $450.00/semana aprox
+2026-12-13,Luz eléctrica,Servicios,Fijo,800.00,Bimestral,Efectivo / Transferencia,Equivale a $400.00/mes o $92.31/semana aprox
+2026-12-13,Sueldo de cocinera,Mano de Obra,Fijo,1800.00,Semanal,Efectivo / Transferencia,Equivale a $7800.00/mes aprox
+2026-12-13,Sueldo de administrador,Mano de Obra,Fijo,1800.00,Semanal,Efectivo / Transferencia,Equivale a $7800.00/mes aprox
+2026-12-13,Asistente fines de semana,Mano de Obra,Fijo,600.00,Semanal,Efectivo / Transferencia,$300.00/dia (Sabado y Domingo)
 2026-12-13,Sueldo fijo del dueño,Sueldo Dueño,Fijo,0.00,Semanal,N/A,ALERTA CFO: Actualmente en $0 (no está generando utilidad para sí mismo)
-2026-12-13,Gas LP promedio,Gas/Combustible,Variable,200.00,Semanal,Por confirmar,Cocción de birria y molotes
-2026-12-13,Agua,Servicios,Variable,200.00,Semanal,Por confirmar,Servicio semanal
-2026-12-13,Artículos de limpieza,Limpieza,Variable,200.00,Quincenal,Por confirmar,Equivale a $100.00/semana aprox
-2026-12-13,Ingredientes Birria (total semanal),Insumos,Variable,3250.00,Semanal,Por confirmar,Incluye ~$2366 de carne (14 kg a $169) + chiles/especias/tortillas/queso
-2026-12-13,Ingredientes Molotes (total semanal),Insumos,Variable,1500.00,Semanal,Por confirmar,Masa/papa/guisos/aceite para molotes de martes a viernes
+2026-12-13,Gas LP promedio,Gas/Combustible,Variable,200.00,Semanal,Efectivo / Transferencia,Cocción de birria y molotes
+2026-12-13,Agua,Servicios,Variable,200.00,Semanal,Efectivo / Transferencia,Servicio semanal
+2026-12-13,Artículos de limpieza,Limpieza,Variable,200.00,Quincenal,Efectivo / Transferencia,Equivale a $100.00/semana aprox
+2026-12-13,Ingredientes Birria (total semanal),Insumos,Variable,3250.00,Semanal,Efectivo / Transferencia,Incluye ~$2366 de carne (14 kg a $169) + chiles/especias/tortillas/queso
+2026-12-13,Ingredientes Molotes (total semanal),Insumos,Variable,1500.00,Semanal,Efectivo / Transferencia,Masa/papa/guisos/aceite para molotes de martes a viernes

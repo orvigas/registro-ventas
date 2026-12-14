@@ -1,5 +1,5 @@
 fecha,turno,producto,unidades_vendidas,precio_venta_mxn,ingreso_bruto_mxn,costo_empaque_unitario_mxn,metodo_pago,notas
-2026-12-13,Fin de semana (Semana Buena),Mix Birria / Quesabirrias / Consomé,1,10000.00,10000.00,4.00,Mixto,Venta semanal reportada en semana buena (quincena/festividad)
-2026-12-13,Martes a Viernes (Semana Buena),Molotes,140,25.00,3500.00,4.00,Mixto,140 molotes x $25 = $3500 en semana buena
-2026-12-13,Fin de semana (Semana Mala),Mix Birria / Quesabirrias / Consomé,1,3000.00,3000.00,4.00,Mixto,Venta semanal reportada en semana mala
-2026-12-13,Martes a Viernes (Semana Mala),Molotes,60,25.00,1500.00,4.00,Mixto,60 molotes x $25 = $1500 en semana mala
+2026-12-13,Fin de semana (Semana Buena),Mix Birria / Quesabirrias / Consomé,1,10000.00,10000.00,4.00,Efectivo / Transferencia,Venta semanal reportada en semana buena (quincena/festividad)
+2026-12-13,Martes a Viernes (Semana Buena),Molotes,140,25.00,3500.00,4.00,Efectivo / Transferencia,140 molotes x $25 = $3500 en semana buena
+2026-12-13,Fin de semana (Semana Mala),Mix Birria / Quesabirrias / Consomé,1,3000.00,3000.00,4.00,Efectivo / Transferencia,Venta semanal reportada en semana mala
+2026-12-13,Martes a Viernes (Semana Mala),Molotes,60,25.00,1500.00,4.00,Efectivo / Transferencia,60 molotes x $25 = $1500 en semana mala
