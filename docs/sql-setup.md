@@ -66,3 +66,48 @@ AS $$
   );
 $$;
 ```
+
+---
+
+## 5. Tabla `audit_logs` (Logs de Auditoría con `correlation_id` y RLS)
+**Descripción:** Almacena la trazabilidad de acciones por usuario con `correlation_id` para seguir cada operación de inicio a fin. Cualquier usuario autenticado puede insertar logs, pero solo los administradores pueden consultarlos.
+
+```sql
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  correlation_id TEXT NOT NULL,
+  usuario_id UUID REFERENCES auth.users(id),
+  usuario_email TEXT,
+  rol TEXT,
+  modulo TEXT NOT NULL,
+  accion TEXT NOT NULL,
+  paso TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('info', 'ok', 'error')),
+  detalle TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Índices para filtrado rápido por fecha/hora, usuario y correlation_id
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_correlation ON audit_logs (correlation_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_usuario ON audit_logs (usuario_id, created_at DESC);
+
+ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+
+-- Cualquier usuario autenticado puede registrar sus propios eventos
+CREATE POLICY "audit_logs_insert_authenticated" ON audit_logs
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT auth.uid()) = usuario_id OR usuario_id IS NULL);
+
+-- Solo administradores pueden consultar los logs
+CREATE POLICY "audit_logs_select_admin" ON audit_logs
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM perfiles_usuarios
+      WHERE id = (SELECT auth.uid())
+        AND rol = 'administrador'
+        AND activo = true
+    )
+  );
+```

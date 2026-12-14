@@ -1,6 +1,7 @@
 import { sb, fmtMXN } from './supabase.js';
 import { setPosTurno } from './pos.js';
 import { requireAdminPin } from './auth-pin.js';
+import { startTrace } from './logger.js';
 
 let activeTurnoCaja = null;
 let lastLockedForOp = null;
@@ -26,11 +27,16 @@ async function loadGastosTurno(turnoCajaId) {
     : rows.map((r) => `<li style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.concepto}">${r.concepto}</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;"><strong>${fmtMXN(r.monto_mxn)}</strong><button type="button" class="btn-del-gasto" data-gasto-id="${r.id}" title="Eliminar gasto" aria-label="Eliminar ${r.concepto}" style="border:none;background:transparent;color:var(--md-sys-color-error,#ba1a1a);cursor:pointer;padding:2px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;"><span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">delete</span></button></span></li>`).join('');
   listEl.querySelectorAll('.btn-del-gasto').forEach((btn) => {
     btn.onclick = async () => {
+      const trace = startTrace('caja', 'eliminar_gasto', `gasto_id=${btn.dataset.gastoId}`);
       const ok = await requireAdminPin(window.__currentRole);
-      if (!ok) return;
+      if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
       const gastoId = Number(btn.dataset.gastoId);
       const { error } = await sb.from('gastos_turno').delete().eq('id', gastoId);
-      if (error) return window.alert(`Error al eliminar gasto: ${error.message}`);
+      if (error) {
+        trace.fail(error, 'delete_gastos_turno');
+        return window.alert(`Error al eliminar gasto: ${error.message}`);
+      }
+      trace.ok(`Gasto #${gastoId} eliminado`);
       await loadGastosTurno(turnoCajaId);
       if (typeof window.__onCajaSync === 'function') window.__onCajaSync();
     };

@@ -1,6 +1,7 @@
 import { sb, fmtMXN } from './supabase.js';
 import { openTicketPreview } from './ticket.js';
 import { requireAdminPin } from './auth-pin.js';
+import { startTrace } from './logger.js';
 
 export async function addItemToComanda({ fecha, turno_id, mesa_id, mesaNombre, producto_id, producto_custom, cantidad, precio_unitario_mxn }) {
   if (!sb) return { error: { message: 'Sin conexión a Supabase' } };
@@ -91,11 +92,16 @@ export async function loadComandasAbiertas(onPaid) {
     act.style.cssText = 'display:flex;justify-content:center;align-items:center;gap:0.4rem;flex-wrap:wrap;';
     card.querySelectorAll('.btn-del-item').forEach((btn) => {
       btn.onclick = async () => {
+        const trace = startTrace('comandas', 'eliminar_producto', `comanda=#${c.id}, item=${btn.dataset.itemId}`);
         const ok = await requireAdminPin(window.__currentRole);
-        if (!ok) return;
+        if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
         const itemId = Number(btn.dataset.itemId);
         const { error: delErr } = await sb.from('comanda_items').delete().eq('id', itemId);
-        if (delErr) return window.alert(`Error al eliminar producto: ${delErr.message}`);
+        if (delErr) {
+          trace.fail(delErr, 'delete_comanda_items');
+          return window.alert(`Error al eliminar producto: ${delErr.message}`);
+        }
+        trace.ok(`Item #${itemId} eliminado de comanda #${c.id}`);
         loadComandasAbiertas(onPaid);
       };
     });
