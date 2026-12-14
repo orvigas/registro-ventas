@@ -844,7 +844,7 @@ const APP_USERS = [
   },
   {
     email: 'dovg.samantha@gmail.com',
-    nombre: 'Samantha Gutierrez',
+    nombre: 'Samantha Gutiérrez',
     rol: 'operador',
     hash: '3fa5c609dc1010df01d7e702c5deec1e2a581cce1a6af7eb0a855d06da53ec51',
   },
