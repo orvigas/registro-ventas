@@ -196,12 +196,17 @@ export function initCajaHandlers(onChanged) {
       const concepto = document.getElementById('gastoTurnoConcepto').value.trim();
       const monto = Number(document.getElementById('gastoTurnoMonto').value);
       if (!concepto || !Number.isFinite(monto) || monto <= 0) return;
+      const trace = startTrace('caja', 'registrar_gasto', `${concepto} (${fmtMXN(monto)})`);
       const { error } = await sb.from('gastos_turno').insert([{
         turno_caja_id: activeTurnoCaja.id,
         concepto,
         monto_mxn: monto,
       }]);
-      if (error) return window.alert(`Error: ${error.message}`);
+      if (error) {
+        trace.fail(error, 'insert_gastos_turno');
+        return window.alert(`Error: ${error.message}`);
+      }
+      trace.ok(`Gasto registrado en turno #${activeTurnoCaja.id}`);
       document.getElementById('gastoTurnoConcepto').value = '';
       document.getElementById('gastoTurnoMonto').value = '';
       await loadGastosTurno(activeTurnoCaja.id);
@@ -245,12 +250,17 @@ export function initCajaHandlers(onChanged) {
       }
       const contado = Number(document.getElementById('cajaEfectivoCierre').value);
       if (!Number.isFinite(contado) || contado < 0) return window.alert('Ingresa el efectivo contado al cierre.');
+      const trace = startTrace('caja', 'cerrar_caja', `turno=#${activeTurnoCaja.id}, efectivo=${contado}`);
       const { error } = await sb.from('turnos_caja').update({
         estado: 'cerrado',
         efectivo_cierre_mxn: contado,
         cerrado_en: new Date().toISOString(),
       }).eq('id', activeTurnoCaja.id);
-      if (error) return window.alert(`Error al cerrar caja: ${error.message}`);
+      if (error) {
+        trace.fail(error, 'update_turnos_caja_cerrar');
+        return window.alert(`Error al cerrar caja: ${error.message}`);
+      }
+      trace.ok(`Turno #${activeTurnoCaja.id} cerrado`);
       sessionStorage.removeItem('adminActiveTurnoId');
       document.getElementById('cajaEfectivoCierre').value = '';
       await refreshTurnoCaja();

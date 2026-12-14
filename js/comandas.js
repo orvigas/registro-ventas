@@ -147,6 +147,7 @@ function createActionButton({ className, title, icon, onClick }) {
       title: 'Cobrar cuenta',
       icon: 'payments',
       onClick: async () => {
+        const trace = startTrace('comandas', 'cobrar_comanda', `comanda=#${c.id}, total=${total}`);
         const metodoEl = document.getElementById('vMetodo');
         const metodoNombre = metodoEl ? metodoEl.value : 'Efectivo';
         const metodo_pago_id = metodoNombre === 'Transferencia' ? 2 : 1;
@@ -163,10 +164,17 @@ function createActionButton({ className, title, icon, onClick }) {
         }));
         if (ventasRows.length > 0) {
           const { error: insErr } = await sb.from('ventas_turno').insert(ventasRows);
-          if (insErr) return window.alert(`Error al registrar venta: ${insErr.message}`);
+          if (insErr) {
+            trace.fail(insErr, 'insert_ventas_turno');
+            return window.alert(`Error al registrar venta: ${insErr.message}`);
+          }
         }
         const { error: payErr } = await sb.from('comandas').update({ estado_id: 4, metodo_pago_id }).eq('id', c.id);
-        if (payErr) return window.alert(`Error al cobrar comanda: ${payErr.message}`);
+        if (payErr) {
+          trace.fail(payErr, 'update_comandas_cobrar');
+          return window.alert(`Error al cobrar comanda: ${payErr.message}`);
+        }
+        trace.ok(`Comanda #${c.id} cobrada (${metodoNombre})`);
         loadComandasAbiertas(onPaid);
         if (onPaid) onPaid();
       },
@@ -177,10 +185,15 @@ function createActionButton({ className, title, icon, onClick }) {
       title: 'Cancelar cuenta',
       icon: 'cancel',
       onClick: async () => {
+        const trace = startTrace('comandas', 'cancelar_comanda', `comanda=#${c.id}`);
         const ok = await requireAdminPin(window.__currentRole || 'operador');
-        if (!ok) return;
+        if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
         const { error: canErr } = await sb.from('comandas').update({ estado_id: 5 }).eq('id', c.id);
-        if (canErr) return window.alert(`Error al cancelar comanda: ${canErr.message}`);
+        if (canErr) {
+          trace.fail(canErr, 'update_comandas_cancelar');
+          return window.alert(`Error al cancelar comanda: ${canErr.message}`);
+        }
+        trace.ok(`Comanda #${c.id} cancelada`);
         loadComandasAbiertas(onPaid);
       },
     });

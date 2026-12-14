@@ -5,7 +5,14 @@ export async function loadAuditLogs() {
   const countEl = document.getElementById('logsCount');
   if (!tbody || !sb) return;
 
-  const fromVal = document.getElementById('logsFrom')?.value || '';
+  const fromEl = document.getElementById('logsFrom');
+  if (fromEl && !fromEl.value) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    fromEl.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T00:00`;
+  }
+
+  const fromVal = fromEl?.value || '';
   const toVal = document.getElementById('logsTo')?.value || '';
   const userVal = (document.getElementById('logsUser')?.value || '').trim();
   const statusVal = document.getElementById('logsStatus')?.value || '';
