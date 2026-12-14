@@ -19,3 +19,21 @@ ALTER TABLE turnos_caja
   ADD COLUMN IF NOT EXISTS efectivo_cierre_mxn NUMERIC(10, 2),
   ADD COLUMN IF NOT EXISTS cerrado_en TIMESTAMPTZ;
 ```
+
+## 3. Validar PIN de Administrador desde sesión de Operador (`verify_admin_pin`)
+Permite que un operador valide el PIN de 6 dígitos de un administrador sin exponer la tabla `perfiles_usuarios` por RLS:
+
+```sql
+CREATE OR REPLACE FUNCTION verify_admin_pin(p_pin TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM perfiles_usuarios
+    WHERE rol = 'administrador'
+      AND pin_admin = p_pin
+      AND activo = true
+  );
+$$;
+```

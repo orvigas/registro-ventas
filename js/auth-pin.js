@@ -8,6 +8,14 @@ export async function requireAdminPin(currentRole) {
     return false;
   }
   if (!sb) return false;
+  const { data: rpcOk, error: rpcErr } = await sb.rpc('verify_admin_pin', { p_pin: pin.trim() });
+  if (!rpcErr) {
+    if (!rpcOk) {
+      window.alert('PIN incorrecto. Operación cancelada.');
+      return false;
+    }
+    return true;
+  }
   const { data, error } = await sb
     .from('perfiles_usuarios')
     .select('id')
