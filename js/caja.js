@@ -52,7 +52,16 @@ export async function refreshTurnoCaja() {
     };
   }
 
-  activeTurnoCaja = openList.length > 0 ? openList[0] : null;
+  if (isAdmin) {
+    activeTurnoCaja = activeTurnoCaja
+      ? openList.find((t) => t.id === activeTurnoCaja.id) || null
+      : null;
+  } else {
+    activeTurnoCaja = openList.length > 0 ? openList[0] : null;
+  }
+
+  const btnSoltar = document.getElementById('btnSoltarCaja');
+  if (btnSoltar) btnSoltar.style.display = (isAdmin && activeTurnoCaja) ? 'inline-block' : 'none';
 
   if (!activeTurnoCaja) {
     if (openBox) openBox.style.display = 'flex';
@@ -104,14 +113,15 @@ export function initCajaHandlers(onChanged) {
       const turno_id = Number(document.getElementById('cajaTurnoSel').value) || 1;
       const { data: { session } } = await sb.auth.getSession();
       const usuario_id = session ? session.user.id : null;
-      const { error } = await sb.from('turnos_caja').insert([{
+      const { data: inserted, error } = await sb.from('turnos_caja').insert([{
         usuario_id,
         fecha: new Date().toISOString().split('T')[0],
         turno_id,
         fondo_inicial_mxn: fondo,
         estado: 'abierto',
-      }]);
+      }]).select().single();
       if (error) return window.alert(`Error al abrir caja: ${error.message}`);
+      if (inserted) activeTurnoCaja = inserted;
       await refreshTurnoCaja();
       if (onChanged) onChanged();
     };
@@ -132,6 +142,18 @@ export function initCajaHandlers(onChanged) {
       document.getElementById('gastoTurnoConcepto').value = '';
       document.getElementById('gastoTurnoMonto').value = '';
       window.alert(`Gasto de turno registrado (${fmtMXN(monto)}).`);
+      if (onChanged) onChanged();
+    };
+  }
+
+  const btnSoltar = document.getElementById('btnSoltarCaja');
+  if (btnSoltar) {
+    btnSoltar.onclick = async () => {
+      if (activeTurnoCaja) {
+        await sb.from('turnos_caja').update({ bloqueado_por_admin: false }).eq('id', activeTurnoCaja.id);
+      }
+      activeTurnoCaja = null;
+      await refreshTurnoCaja();
       if (onChanged) onChanged();
     };
   }
