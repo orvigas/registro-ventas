@@ -44,7 +44,7 @@ export async function loadComandasAbiertas(onPaid) {
 
   const { data, error } = await sb
     .from('comandas')
-    .select('id,fecha,turno_id,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn,catalogo_productos(nombre))')
+    .select('id,fecha,turno_id,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn)')
     .in('estado_id', [1, 2, 3])
     .order('id', { ascending: true });
 
@@ -58,7 +58,7 @@ export async function loadComandasAbiertas(onPaid) {
     const items = (c.comanda_items || []).map((it) => ({
       producto_id: it.producto_id,
       producto_custom: it.producto_custom,
-      producto: it.producto_custom || (it.catalogo_productos ? it.catalogo_productos.nombre : 'Producto'),
+      producto: it.producto_custom || `Producto #${it.producto_id || ''}`,
       unidades: it.cantidad,
       precio: Number(it.precio_unitario_mxn),
       total: Number(it.subtotal_mxn),
