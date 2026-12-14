@@ -106,6 +106,10 @@ export async function refreshTurnoCaja() {
     const lockedForOp = !isAdmin && activeTurnoCaja.bloqueado_por_admin;
     if (posWork) posWork.classList.toggle('pos-locked', lockedForOp);
     if (comandasSec) comandasSec.classList.toggle('pos-locked', lockedForOp);
+    ['gastoTurnoConcepto', 'gastoTurnoMonto', 'btnGastoTurno', 'cajaEfectivoCierre', 'btnCerrarCaja'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = Boolean(lockedForOp);
+    });
     if (lastLockedForOp !== null && lastLockedForOp !== lockedForOp && typeof window.__onCajaSync === 'function') {
       window.__onCajaSync();
     }
@@ -167,6 +171,7 @@ export function initCajaHandlers(onChanged) {
   if (btnGasto) {
     btnGasto.onclick = async () => {
       if (!activeTurnoCaja) return;
+      if (window.__currentRole !== 'administrador' && activeTurnoCaja.bloqueado_por_admin) return;
       const concepto = document.getElementById('gastoTurnoConcepto').value.trim();
       const monto = Number(document.getElementById('gastoTurnoMonto').value);
       if (!concepto || !Number.isFinite(monto) || monto <= 0) return;
@@ -199,6 +204,7 @@ export function initCajaHandlers(onChanged) {
   if (btnCerrar) {
     btnCerrar.onclick = async () => {
       if (!activeTurnoCaja) return;
+      if (window.__currentRole !== 'administrador' && activeTurnoCaja.bloqueado_por_admin) return;
       const { count, error: errOpen } = await sb
         .from('comandas')
         .select('id', { count: 'exact', head: true })
