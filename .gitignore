@@ -6,3 +6,6 @@ skills-lock.json
 .DS_Store
 usuarios_accesos.txt
 backups/
+node_modules/
+test-results/
+playwright-report/
