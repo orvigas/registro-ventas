@@ -15,13 +15,23 @@ export async function refreshTurnoCaja() {
   const posWork = document.getElementById('posWorkspace');
   if (!sec || !sb) return;
 
+  const { data: { session } } = await sb.auth.getSession();
+  const myUid = session ? session.user.id : null;
+  const isAdmin = window.__currentRole === 'administrador';
+
   const { data } = await sb
     .from('turnos_caja')
-    .select('id,fecha,turno_id,fondo_inicial_mxn,bloqueado_por_admin,turnos(nombre)')
+    .select('id,usuario_id,fecha,turno_id,fondo_inicial_mxn,bloqueado_por_admin,turnos(nombre),perfiles_usuarios(rol)')
     .eq('estado', 'abierto')
     .order('id', { ascending: false });
 
-  const openList = data || [];
+  const openList = (data || []).filter((t) => {
+    if (!isAdmin) return true;
+    const ownerRol = t.perfiles_usuarios ? t.perfiles_usuarios.rol : 'operador';
+    if (ownerRol === 'administrador' && t.usuario_id !== myUid) return false;
+    if (ownerRol === 'operador' && t.bloqueado_por_admin && (!activeTurnoCaja || activeTurnoCaja.id !== t.id)) return false;
+    return true;
+  });
   const cajaSel = document.getElementById('cajaSelect');
   const btnAbrir = document.getElementById('btnAbrirCaja');
   const turnoSel = document.getElementById('cajaTurnoSel');
