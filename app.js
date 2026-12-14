@@ -307,6 +307,62 @@ const downloadCsvBtn = document.getElementById('downloadCsvBtn');
 const vOtroWrap = document.getElementById('vOtroWrap');
 const vOtroNombre = document.getElementById('vOtroNombre');
 
+const vTurno = document.getElementById('vTurno');
+const vCategoria = document.getElementById('vCategoria');
+let catalogoProductos = [];
+
+async function loadCatalogo() {
+  if (sb) {
+    const { data, error } = await sb
+      .from('catalogo_productos')
+      .select('turno,categoria,nombre,precio_mxn')
+      .order('nombre', { ascending: true });
+    if (!error && data && data.length > 0) {
+      catalogoProductos = data;
+      renderProductosSelect();
+      return;
+    }
+  }
+  renderProductosSelect();
+}
+
+function renderProductosSelect() {
+  if (!vTurno || !vCategoria || !vProducto) return;
+  const turno = vTurno.value;
+  const cat = vCategoria.value;
+  vProducto.innerHTML = '';
+
+  if (cat === 'Otros') {
+    const opt = document.createElement('option');
+    opt.value = '__otro__';
+    opt.textContent = 'Producto / servicio personalizado...';
+    vProducto.appendChild(opt);
+    if (vOtroWrap) vOtroWrap.style.display = 'flex';
+    vPrecio.value = '';
+    if (vOtroNombre) vOtroNombre.focus();
+    return;
+  }
+
+  if (vOtroWrap) vOtroWrap.style.display = 'none';
+  if (vOtroNombre) vOtroNombre.value = '';
+
+  const filtrados = catalogoProductos.filter((p) => p.turno === turno && p.categoria === cat);
+  filtrados.forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p.nombre;
+    opt.dataset.price = String(p.precio_mxn);
+    opt.textContent = `${p.nombre} ($${Number(p.precio_mxn).toFixed(0)})`;
+    vProducto.appendChild(opt);
+  });
+
+  if (filtrados.length > 0) {
+    vPrecio.value = String(filtrados[0].precio_mxn);
+  }
+}
+
+if (vTurno) vTurno.addEventListener('change', renderProductosSelect);
+if (vCategoria) vCategoria.addEventListener('change', renderProductosSelect);
+
 if (vFecha) vFecha.valueAsDate = new Date();
 if (vProducto && vPrecio) {
   vProducto.addEventListener('change', () => {
@@ -322,6 +378,8 @@ if (vProducto && vPrecio) {
     }
   });
 }
+
+loadCatalogo();
 
 if (ventaForm) {
   const formMsg = document.getElementById('formMsg');
