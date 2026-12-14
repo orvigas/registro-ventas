@@ -27,9 +27,14 @@ function renderTable(headers, rows) {
   }
 
   const trHead = document.createElement('tr');
-  headers.forEach((h) => {
+  const isNumericCol = headers.map((_, idx) =>
+    rows.some((r) => /^[\$\+\-]?\d[\d,\.]*%?$/.test((r[idx] || '').trim()))
+  );
+
+  headers.forEach((h, idx) => {
     const th = document.createElement('th');
     th.textContent = h.replace(/_/g, ' ');
+    if (isNumericCol[idx]) th.classList.add('num');
     trHead.appendChild(th);
   });
   thead.appendChild(trHead);
@@ -44,7 +49,10 @@ function renderTable(headers, rows) {
     const tr = document.createElement('tr');
     headers.forEach((_, idx) => {
       const td = document.createElement('td');
-      td.textContent = row[idx] ?? '';
+      const val = row[idx] ?? '';
+      td.textContent = val;
+      if (isNumericCol[idx]) td.classList.add('num');
+      if (idx === 0) td.classList.add('badge-cell');
       tr.appendChild(td);
     });
     tbody.appendChild(tr);

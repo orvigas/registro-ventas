@@ -186,27 +186,48 @@ body {
 
 .table-wrap {
   width: 100%;
-  overflow-x: auto;
+  max-height: 540px;
+  overflow: auto;
   -webkit-overflow-scrolling: touch;
 }
 
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.9rem;
 }
 
 th, td {
-  padding: 0.75rem 1rem;
+  padding: 0.8rem 1rem;
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
 
 th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   background: var(--surface-alt);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+td.num, th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+td.num {
+  font-weight: 600;
+  color: var(--text);
+}
+
+td.badge-cell {
+  font-weight: 600;
+  color: var(--accent);
 }
 
 tr:last-child td {
