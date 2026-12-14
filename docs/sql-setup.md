@@ -111,3 +111,13 @@ CREATE POLICY "audit_logs_select_admin" ON audit_logs
     )
   );
 ```
+
+---
+
+## 6. Rotación y Retención de Logs (`rotate-logs` Edge Function)
+**Descripción:** La Edge Function `supabase/functions/rotate-logs/index.ts` archiva los logs mayores a 30 días en el bucket privado `audit-logs` de Supabase Storage, dividiéndolos por fecha y en partes de máximo **5 MB** (`YYYY-MM-DD_part1.jsonl`), y purga los registros archivados de PostgreSQL.
+
+```bash
+# Desplegar la Edge Function en Supabase
+supabase functions deploy rotate-logs
+```
