@@ -75,7 +75,7 @@ export async function loadComandasAbiertas(onPaid) {
         <span class="badge-estado">${estado}</span>
       </div>
       <ul class="comanda-items">
-        ${items.map((i) => `<li>${i.unidades}x ${i.producto} <span>${fmtMXN(i.total)} <button type="button" class="btn-del-item" data-item-id="${i.id}" title="Eliminar producto" aria-label="Eliminar ${i.producto}" style="margin-left: 6px; border: none; background: transparent; color: var(--md-sys-color-error, #ba1a1a); cursor: pointer; font-weight: 700;">✕</button></span></li>`).join('')}
+        ${items.map((i) => `<li style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${i.unidades}x ${i.producto}">${i.unidades}x ${i.producto}</span><span style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;">${fmtMXN(i.total)}<button type="button" class="btn-del-item" data-item-id="${i.id}" title="Eliminar producto" aria-label="Eliminar ${i.producto}" style="border: none; background: transparent; color: var(--md-sys-color-error, #ba1a1a); cursor: pointer; padding: 2px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;"><span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">delete</span></button></span></li>`).join('')}
       </ul>
       <div class="comanda-foot">
         <strong>Total: ${fmtMXN(total)}</strong>
