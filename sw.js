@@ -1,4 +1,4 @@
-const CACHE_NAME = 'birria-muneco-v2';
+const CACHE_NAME = 'birria-muneco-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -37,6 +37,6 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
         return res;
       })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(e.request).then((r) => r || new Response('', { status: 404 })))
   );
 });
