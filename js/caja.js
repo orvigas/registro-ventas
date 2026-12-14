@@ -19,10 +19,31 @@ export async function refreshTurnoCaja() {
     .from('turnos_caja')
     .select('id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
     .eq('estado', 'abierto')
-    .order('id', { ascending: false })
-    .limit(1);
+    .order('id', { ascending: false });
 
-  activeTurnoCaja = data && data.length > 0 ? data[0] : null;
+  const openList = data || [];
+  const cajaSel = document.getElementById('cajaSelect');
+  const btnAbrir = document.getElementById('btnAbrirCaja');
+  const turnoSel = document.getElementById('cajaTurnoSel');
+  const fondoInp = document.getElementById('cajaFondoIni');
+
+  if (cajaSel) {
+    cajaSel.innerHTML = '<option value="">+ Abrir nuevo turno</option>';
+    openList.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = String(t.id);
+      opt.textContent = `Turno #${t.id} — ${t.turnos ? t.turnos.nombre : 'Turno'} (${fmtMXN(t.fondo_inicial_mxn)})`;
+      cajaSel.appendChild(opt);
+    });
+    cajaSel.onchange = () => {
+      const hasSel = Boolean(cajaSel.value);
+      if (btnAbrir) btnAbrir.textContent = hasSel ? 'Seleccionar Turno' : 'Abrir Turno / Caja';
+      if (turnoSel) turnoSel.style.display = hasSel ? 'none' : 'inline-block';
+      if (fondoInp) fondoInp.style.display = hasSel ? 'none' : 'inline-block';
+    };
+  }
+
+  activeTurnoCaja = openList.length > 0 ? openList[0] : null;
 
   if (!activeTurnoCaja) {
     if (openBox) openBox.style.display = 'flex';
@@ -47,6 +68,19 @@ export function initCajaHandlers(onChanged) {
 
   if (btnAbrir) {
     btnAbrir.onclick = async () => {
+      const cajaSel = document.getElementById('cajaSelect');
+      const selId = cajaSel ? cajaSel.value : '';
+      if (selId) {
+        const { data } = await sb
+          .from('turnos_caja')
+          .select('id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
+          .eq('id', Number(selId))
+          .single();
+        if (data) activeTurnoCaja = data;
+        await refreshTurnoCaja();
+        if (onChanged) onChanged();
+        return;
+      }
       const fondo = Number(document.getElementById('cajaFondoIni').value) || 0;
       const turno_id = Number(document.getElementById('cajaTurnoSel').value) || 1;
       const { data: { session } } = await sb.auth.getSession();

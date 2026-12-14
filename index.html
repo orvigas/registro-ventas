@@ -124,7 +124,10 @@
 
     <section id="cajaTurnoSection" class="panel caja-bar" style="display: none;" aria-label="Control de turno y caja">
       <div id="cajaOpenBox" class="caja-row" style="display: none;">
-        <strong>Turno cerrado:</strong> Debes abrir caja para tomar pedidos o cobrar.
+        <strong>Turno:</strong>
+        <select id="cajaSelect" class="search-box" style="min-width: 220px;" aria-label="Turnos abiertos">
+          <option value="">+ Abrir nuevo turno</option>
+        </select>
         <select id="cajaTurnoSel" class="search-box" style="min-width: 180px;">
           <option value="1">Fin de semana (8:00-15:00)</option>
           <option value="2">Martes a Viernes</option>
