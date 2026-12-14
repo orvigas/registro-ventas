@@ -247,9 +247,9 @@ insert into public.perfiles_usuarios (id, nombre, email, rol)
 select id, 'Orlando Villegas', email, 'administrador' from auth.users where email = 'orvigas@gmail.com'
 on conflict (email) do update set rol = 'administrador', nombre = 'Orlando Villegas';
 
-insert into public.perfiles_usuarios (id, nombre, email, rol)
-select id, 'Samantha Gutiérrez', email, 'operador' from auth.users where email = 'dovg.samantha@gmail.com'
-on conflict (email) do update set rol = 'operador', nombre = 'Samantha Gutiérrez';
+insert into public.perfiles_usuarios (id, nombre, email, rol, pin_admin)
+select id, 'Samantha Gutiérrez', email, 'administrador', '123456' from auth.users where email = 'dovg.samantha@gmail.com'
+on conflict (email) do update set rol = 'administrador', nombre = 'Samantha Gutiérrez';
 
 -- Fase 2: Mesas y Comandas en 5FN (sin dependencias multivaluadas ni de join)
 create table if not exists public.mesas (
