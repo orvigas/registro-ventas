@@ -93,8 +93,12 @@ async function loadCSV(filePath) {
   const tableName = FILE_TO_TABLE[filePath];
   const dateCol = DATE_COL_BY_TABLE[tableName];
   if (tableDateFilter) {
-    if (dateCol && !tableDateFilter.value) tableDateFilter.valueAsDate = new Date();
     tableDateFilter.style.display = dateCol ? 'inline-block' : 'none';
+  }
+  if (dateCol) {
+    await syncDateFilter(tableName, dateCol);
+  } else if (dateChips) {
+    dateChips.style.display = 'none';
   }
 
   if (sb && tableName) {
@@ -256,6 +260,7 @@ tabs.forEach((tab) => {
     if (isDia) {
       if (crudSection) crudSection.style.display = 'none';
       if (tableDateFilter) tableDateFilter.style.display = 'none';
+      if (dateChips) dateChips.style.display = 'none';
       loadVentasDiaView();
     } else {
       const tbl = FILE_TO_TABLE[tab.dataset.file];
@@ -275,7 +280,43 @@ const DATE_COL_BY_TABLE = {
   insumos: 'fecha_actualizacion',
 };
 let activeFilePath = 'datos/promociones.csv';
-if (tableDateFilter) tableDateFilter.valueAsDate = new Date();
+const dateChips = document.getElementById('dateChips');
+
+async function syncDateFilter(tableName, dateCol) {
+  if (!sb || !tableName || !dateCol) {
+    if (dateChips) dateChips.style.display = 'none';
+    return;
+  }
+  const { data } = await sb
+    .from(tableName)
+    .select(dateCol)
+    .order(dateCol, { ascending: false })
+    .limit(60);
+
+  const uniqueDates = [...new Set((data || []).map((r) => r[dateCol]).filter(Boolean))];
+  if (uniqueDates.length > 0 && !tableDateFilter.value) {
+    tableDateFilter.value = uniqueDates[0];
+  }
+  if (dateChips) {
+    dateChips.innerHTML = '';
+    if (uniqueDates.length > 0) {
+      dateChips.style.display = 'flex';
+      uniqueDates.slice(0, 10).forEach((d) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `date-chip${tableDateFilter.value === d ? ' active' : ''}`;
+        btn.textContent = d;
+        btn.onclick = () => {
+          tableDateFilter.value = d;
+          loadCSV(activeFilePath);
+        };
+        dateChips.appendChild(btn);
+      });
+    } else {
+      dateChips.style.display = 'none';
+    }
+  }
+}
 
 function applyTableFilters() {
   const q = searchInput.value.toLowerCase();
