@@ -167,6 +167,13 @@ export function initCajaHandlers(onChanged) {
   if (btnCerrar) {
     btnCerrar.onclick = async () => {
       if (!activeTurnoCaja) return;
+      const { count, error: errOpen } = await sb
+        .from('comandas')
+        .select('id', { count: 'exact', head: true })
+        .in('estado_id', [1, 2, 3]);
+      if (!errOpen && count > 0) {
+        return window.alert(`No puedes cerrar la caja porque hay ${count} cuenta(s) abierta(s). Cóbralas o cancélalas primero.`);
+      }
       const contado = Number(document.getElementById('cajaEfectivoCierre').value);
       if (!Number.isFinite(contado) || contado < 0) return window.alert('Ingresa el efectivo contado al cierre.');
       const { error } = await sb.from('turnos_caja').update({
