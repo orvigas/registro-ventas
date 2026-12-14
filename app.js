@@ -414,6 +414,7 @@ if (vProducto && vPrecio) {
   });
 }
 
+renderProductosSelect();
 loadCatalogo();
 
 if (ventaForm) {
