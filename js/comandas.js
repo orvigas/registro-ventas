@@ -47,7 +47,7 @@ export async function loadComandasAbiertas(onPaid) {
       .select('id,fecha,turno_id,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn)')
       .in('estado_id', [1, 2, 3])
       .order('id', { ascending: true }),
-    sb.from('productos').select('id,nombre'),
+    sb.from('catalogo_productos').select('id,nombre'),
   ]);
   const prodMap = new Map((prods || []).map((p) => [Number(p.id), p.nombre]));
 
