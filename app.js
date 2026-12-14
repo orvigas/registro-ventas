@@ -176,13 +176,38 @@ if (vProducto && vPrecio) {
 }
 
 if (ventaForm) {
+  const formMsg = document.getElementById('formMsg');
+  const setFormMsg = (text, type) => {
+    if (!formMsg) return;
+    formMsg.textContent = text;
+    formMsg.className = `form-msg ${type}`;
+  };
+
   ventaForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const unidades = parseFloat(document.getElementById('vUnidades').value) || 0;
-    const precio = parseFloat(vPrecio.value) || 0;
-    const empaque = parseFloat(document.getElementById('vEmpaque').value) || 0;
+    const fecha = vFecha.value;
+    const hoy = new Date().toISOString().split('T')[0];
+    const unidadesRaw = document.getElementById('vUnidades').value;
+    const unidades = Number(unidadesRaw);
+    const precio = Number(vPrecio.value);
+    const empaque = Number(document.getElementById('vEmpaque').value);
+    const notas = document.getElementById('vNotas').value.trim().replace(/,/g, ';');
+
+    if (!fecha || fecha > hoy) {
+      return setFormMsg('La fecha es obligatoria y no puede ser futura.', 'error');
+    }
+    if (!Number.isInteger(unidades) || unidades < 1 || unidades > 1000) {
+      return setFormMsg('Las unidades deben ser un número entero entre 1 y 1000.', 'error');
+    }
+    if (!Number.isFinite(precio) || precio <= 0) {
+      return setFormMsg('El precio unitario debe ser mayor a $0.', 'error');
+    }
+    if (!Number.isFinite(empaque) || empaque < 0) {
+      return setFormMsg('El costo de empaque no puede ser negativo.', 'error');
+    }
+
     const row = [
-      vFecha.value,
+      fecha,
       document.getElementById('vTurno').value,
       vProducto.value,
       String(unidades),
@@ -190,12 +215,13 @@ if (ventaForm) {
       (unidades * precio).toFixed(2),
       empaque.toFixed(2),
       document.getElementById('vMetodo').value,
-      document.getElementById('vNotas').value.trim() || 'Captura web',
+      notas || 'Captura web',
     ];
     const extras = getExtraVentas();
     extras.push(row);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(extras));
     document.getElementById('vNotas').value = '';
+    setFormMsg('Venta registrada correctamente.', 'ok');
     const ventasTab = document.querySelector('.tab[data-file="datos/ventas_turno.csv"]');
     if (ventasTab) ventasTab.click();
   });
