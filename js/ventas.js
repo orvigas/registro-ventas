@@ -1,4 +1,5 @@
 import { sb, fmtMXN } from './supabase.js';
+import { openTicketPreview, initTicketModal } from './ticket.js';
 
 export const OFFLINE_QUEUE_KEY = 'birria_offline_queue';
 
@@ -93,6 +94,7 @@ export async function loadCatalogo() {
 let lastEfectivoDia = 0;
 
 function updateCuadre() {
+  initTicketModal();
   const cFondo = document.getElementById('cFondo');
   const cContado = document.getElementById('cContado');
   const resEl = document.getElementById('cuadreResult');
@@ -217,7 +219,22 @@ export async function loadVentasDiaView(onUpdated) {
       loadVentasDiaView(onUpdated);
       if (onUpdated) onUpdated();
     };
-    tdAct.append(btnEdit, btnDel);
+    const btnTick = document.createElement('button');
+    btnTick.type = 'button';
+    btnTick.className = 'btn-row';
+    btnTick.style.marginLeft = '0.35rem';
+    btnTick.textContent = 'Ticket';
+    btnTick.onclick = () => openTicketPreview({
+      fecha: row[0],
+      turno: row[1],
+      mesa: (row[8] || '').split('|')[0].trim(),
+      producto: row[2],
+      unidades: row[3],
+      precio: Number(row[4]),
+      total: Number(row[5]),
+      metodo: row[7],
+    });
+    tdAct.append(btnEdit, btnDel, btnTick);
     tr.appendChild(tdAct);
     tbody.appendChild(tr);
   });
@@ -263,6 +280,7 @@ export function initVentasForm(onUpdated) {
     formMsg.className = `form-msg ${type}`;
   };
 
+  initTicketModal();
   const cFondo = document.getElementById('cFondo');
   const cContado = document.getElementById('cContado');
   if (cFondo) cFondo.addEventListener('input', updateCuadre);
