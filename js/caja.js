@@ -21,7 +21,7 @@ export async function refreshTurnoCaja() {
 
   const { data } = await sb
     .from('turnos_caja')
-    .select('id,usuario_id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
+    .select('id,fecha,turno_id,fondo_inicial_mxn,turnos(nombre)')
     .eq('estado', 'abierto')
     .order('id', { ascending: false });
 
