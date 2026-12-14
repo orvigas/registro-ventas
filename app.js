@@ -515,7 +515,7 @@ async function updateKPIs() {
       const sundayIso = sunday.toISOString().split('T')[0];
       const { data: weekSales } = await sb
         .from('ventas_turno')
-        .select('ingreso_bruto_mxn')
+        .select('ingreso_bruto_mxn,producto_custom,catalogo_productos(nombre)')
         .gte('fecha', mondayIso)
         .lte('fecha', sundayIso);
       const ventaSem = (weekSales || []).reduce((s, r) => s + (Number(r.ingreso_bruto_mxn) || 0), 0);
@@ -523,6 +523,21 @@ async function updateKPIs() {
       peFill.style.width = `${pct.toFixed(1)}%`;
       peFill.classList.toggle('ok', ventaSem >= pe);
       peText.textContent = `(${mondayIso} al ${sundayIso}) ${fmtMXN(ventaSem)} / ${fmtMXN(pe)} (${pct.toFixed(0)}%)`;
+
+      const topBody = document.getElementById('topProductosBody');
+      if (topBody) {
+        const porProd = {};
+        (weekSales || []).forEach((r) => {
+          const nom = r.producto_custom || (r.catalogo_productos ? r.catalogo_productos.nombre : 'Otro');
+          const ing = Number(r.ingreso_bruto_mxn) || 0;
+          const factor = /molote/i.test(nom) ? 0.40 : 0.55;
+          porProd[nom] = (porProd[nom] || 0) + ing * factor;
+        });
+        const top = Object.entries(porProd).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        topBody.innerHTML = top.length
+          ? `<ol class="top-list">${top.map(([n, g]) => `<li><strong>${n}</strong>: ~${fmtMXN(g)} libres</li>`).join('')}</ol>`
+          : 'Sin ventas registradas esta semana.';
+      }
     }
 
     const carneRow = insumos.rows.find((r) => (r[1] || '').toLowerCase().includes('carne'));
@@ -881,7 +896,17 @@ if (loginForm) {
       return;
     }
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email, nombre: user.nombre, rol: user.rol }));
-    const exportFilteredBtn = document.getElementById('exportFilteredBtn');
+    const tipoSemanaSelect = document.getElementById('tipoSemanaSelect');
+const carneCalcBody = document.getElementById('carneCalcBody');
+if (tipoSemanaSelect && carneCalcBody) {
+  tipoSemanaSelect.addEventListener('change', () => {
+    if (tipoSemanaSelect.value === 'quincena') {
+      carneCalcBody.innerHTML = '<strong>14 kg crudos</strong> (~201 piezas de 40g) — Inversión aprox: <strong>$2,366.00</strong>.';
+    } else {
+      carneCalcBody.innerHTML = '<strong>8 kg crudos</strong> (~115 piezas de 40g) — Ahorras <strong>$1,014.00</strong> vs 14 kg.';
+    }
+  });
+}
 const exportAllBtn = document.getElementById('exportAllBtn');
 
 function downloadRowsAsCsv(filename, headers, rows) {
@@ -928,7 +953,17 @@ initSession();
 if (logoutBtn) {
   logoutBtn.addEventListener('click', () => {
     sessionStorage.removeItem(SESSION_KEY);
-    const exportFilteredBtn = document.getElementById('exportFilteredBtn');
+    const tipoSemanaSelect = document.getElementById('tipoSemanaSelect');
+const carneCalcBody = document.getElementById('carneCalcBody');
+if (tipoSemanaSelect && carneCalcBody) {
+  tipoSemanaSelect.addEventListener('change', () => {
+    if (tipoSemanaSelect.value === 'quincena') {
+      carneCalcBody.innerHTML = '<strong>14 kg crudos</strong> (~201 piezas de 40g) — Inversión aprox: <strong>$2,366.00</strong>.';
+    } else {
+      carneCalcBody.innerHTML = '<strong>8 kg crudos</strong> (~115 piezas de 40g) — Ahorras <strong>$1,014.00</strong> vs 14 kg.';
+    }
+  });
+}
 const exportAllBtn = document.getElementById('exportAllBtn');
 
 function downloadRowsAsCsv(filename, headers, rows) {
@@ -972,7 +1007,17 @@ initSession();
   });
 }
 
-const exportFilteredBtn = document.getElementById('exportFilteredBtn');
+const tipoSemanaSelect = document.getElementById('tipoSemanaSelect');
+const carneCalcBody = document.getElementById('carneCalcBody');
+if (tipoSemanaSelect && carneCalcBody) {
+  tipoSemanaSelect.addEventListener('change', () => {
+    if (tipoSemanaSelect.value === 'quincena') {
+      carneCalcBody.innerHTML = '<strong>14 kg crudos</strong> (~201 piezas de 40g) — Inversión aprox: <strong>$2,366.00</strong>.';
+    } else {
+      carneCalcBody.innerHTML = '<strong>8 kg crudos</strong> (~115 piezas de 40g) — Ahorras <strong>$1,014.00</strong> vs 14 kg.';
+    }
+  });
+}
 const exportAllBtn = document.getElementById('exportAllBtn');
 
 function downloadRowsAsCsv(filename, headers, rows) {
