@@ -13,6 +13,7 @@ export async function refreshTurnoCaja() {
   const activeBox = document.getElementById('cajaActiveBox');
   const statusEl = document.getElementById('cajaStatusText');
   const posWork = document.getElementById('posWorkspace');
+  const comandasSec = document.getElementById('comandasSection');
   if (!sec || !sb) return;
 
   const { data: { session } } = await sb.auth.getSession();
@@ -73,10 +74,12 @@ export async function refreshTurnoCaja() {
     if (openBox) openBox.style.display = 'flex';
     if (activeBox) activeBox.style.display = 'none';
     if (posWork) posWork.classList.add('pos-locked');
+    if (comandasSec) comandasSec.classList.add('pos-locked');
   } else {
     if (openBox) openBox.style.display = 'none';
     if (activeBox) activeBox.style.display = 'flex';
     if (posWork) posWork.classList.remove('pos-locked');
+    if (comandasSec) comandasSec.classList.remove('pos-locked');
     const isAdmin = window.__currentRole === 'administrador';
     if (isAdmin && !activeTurnoCaja.bloqueado_por_admin) {
       await sb.from('turnos_caja').update({ bloqueado_por_admin: true }).eq('id', activeTurnoCaja.id);
@@ -84,6 +87,7 @@ export async function refreshTurnoCaja() {
     }
     const lockedForOp = !isAdmin && activeTurnoCaja.bloqueado_por_admin;
     if (posWork) posWork.classList.toggle('pos-locked', lockedForOp);
+    if (comandasSec) comandasSec.classList.toggle('pos-locked', lockedForOp);
 
     const tName = activeTurnoCaja.turnos ? activeTurnoCaja.turnos.nombre : 'Fin de semana (8:00-15:00)';
     setPosTurno(tName);
