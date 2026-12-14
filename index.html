@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Birriería El Muñeco — Panel Financiero</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Birriería El Muñeco</h1>
+        <p class="subtitle">Control Financiero, Costeo y Promociones</p>
+      </div>
+      <span class="badge">GitHub Pages Ready</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpis" aria-label="Indicadores clave">
+      <article class="kpi-card">
+        <span class="kpi-label">Gastos Fijos / Sem</span>
+        <strong class="kpi-value">$2,342.31</strong>
+        <span class="kpi-note">Renta, luz y cocinera</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Punto de Equilibrio</span>
+        <strong class="kpi-value">$5,621.55</strong>
+        <span class="kpi-note">Venta semanal mínima</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Carne Cocida Real</span>
+        <strong class="kpi-value">$293.91/kg</strong>
+        <span class="kpi-note">Con 42.5% de merma</span>
+      </article>
+      <article class="kpi-card highlight">
+        <span class="kpi-label">Meta Sueldo Dueño</span>
+        <strong class="kpi-value">$1,500.00</strong>
+        <span class="kpi-note">Semanal ($6,500/mes)</span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <nav class="tabs" role="tablist" aria-label="Archivos de datos">
+          <button class="tab active" data-file="datos/promociones.csv" role="tab">Promociones</button>
+          <button class="tab" data-file="datos/ventas_turno.csv" role="tab">Ventas por Turno</button>
+          <button class="tab" data-file="datos/gastos_operativos.csv" role="tab">Gastos Operativos</button>
+          <button class="tab" data-file="datos/insumos.csv" role="tab">Insumos</button>
+          <button class="tab" data-file="datos/mermas.csv" role="tab">Mermas</button>
+        </nav>
+        <input type="search" id="searchInput" class="search-box" placeholder="Filtrar registros...">
+      </div>
+
+      <div id="statusMsg" class="status-msg">Cargando datos...</div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <p>Datos leídos en tiempo real desde la carpeta <code>datos/</code>.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
