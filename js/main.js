@@ -3,6 +3,7 @@ import { updateKPIs, initCarneCalc } from './kpis.js';
 import { renderProductosSelect, loadCatalogo, loadMesasSelect, loadVentasDiaView, initVentasForm, OFFLINE_QUEUE_KEY } from './ventas.js';
 import { loadComandasAbiertas } from './comandas.js';
 import { initPos, renderPosMesas } from './pos.js';
+import { loadConfigForm } from './config.js';
 
 const tabs = document.querySelectorAll('.tabs .tab');
 const searchInput = document.getElementById('searchInput');
@@ -194,6 +195,9 @@ tabs.forEach((tab) => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     const isDia = tab.dataset.view === 'ventas-dia';
+    const configSection = document.getElementById('configSection');
+    if (configSection) configSection.style.display = (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') ? 'block' : 'none';
+    if (tab.dataset.file === 'datos/mesas.csv' && currentRole === 'administrador') loadConfigForm();
     const posWorkspace = document.getElementById('posWorkspace');
     const comandasSection = document.getElementById('comandasSection');
     if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';

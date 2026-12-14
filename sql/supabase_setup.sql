@@ -337,3 +337,23 @@ from (values
 join public.catalogo_productos p on p.nombre = v.prod
 join public.insumos i on i.insumo = v.ins
 on conflict (producto_id, insumo_id) do nothing;
+
+-- Tabla de configuración general del negocio (clave-valor)
+create table if not exists public.configuracion (
+  clave text primary key,
+  valor text not null,
+  descripcion text
+);
+
+alter table public.configuracion enable row level security;
+drop policy if exists "Acceso publico configuracion" on public.configuracion;
+create policy "Acceso publico configuracion" on public.configuracion
+  for all to anon, authenticated using (true) with check (true);
+
+insert into public.configuracion (clave, valor, descripcion) values
+('numero_mesas', '5', 'Número de mesas físicas activas'),
+('merma_carne_pct', '42.5', 'Porcentaje de merma promedio en cocción de carne'),
+('costo_empaque_mxn', '4.00', 'Costo promedio de empaque para llevar'),
+('fondo_caja_inicial_mxn', '500.00', 'Fondo inicial de caja por defecto'),
+('meta_sueldo_dueno_sem_mxn', '1500.00', 'Meta semanal de sueldo del dueño')
+on conflict (clave) do nothing;
