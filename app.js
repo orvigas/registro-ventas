@@ -85,4 +85,52 @@ searchInput.addEventListener('input', (e) => {
   renderTable(currentHeaders, filtered);
 });
 
+const fmtMXN = (n) =>
+  new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
+
+function toWeekly(monto, periodicidad) {
+  const p = (periodicidad || '').toLowerCase();
+  if (p.includes('mensual')) return monto / 4.3333;
+  if (p.includes('bimestral')) return monto / 8.6667;
+  if (p.includes('quincenal')) return monto / 2;
+  return monto;
+}
+
+async function updateKPIs() {
+  try {
+    const [gastosRes, insumosRes] = await Promise.all([
+      fetch('datos/gastos_operativos.csv'),
+      fetch('datos/insumos.csv'),
+    ]);
+    const gastos = parseCSV(await gastosRes.text());
+    const insumos = parseCSV(await insumosRes.text());
+
+    let fijosSem = 0;
+    let varSem = 0;
+    gastos.rows.forEach((r) => {
+      const tipo = (r[3] || '').toLowerCase();
+      const monto = parseFloat(r[4]) || 0;
+      const sem = toWeekly(monto, r[5]);
+      if (tipo === 'fijo') fijosSem += sem;
+      else if (tipo === 'variable') varSem += sem;
+    });
+
+    const margenProm = 0.4167; // Margen bruto promedio (venta $9,000 - var $5,250) / $9,000
+    const pe = fijosSem / margenProm;
+
+    document.getElementById('kpiFijos').textContent = fmtMXN(fijosSem);
+    document.getElementById('kpiFijosNote').textContent = 'Calculado desde gastos_operativos.csv';
+    document.getElementById('kpiPE').textContent = fmtMXN(pe);
+
+    const carneRow = insumos.rows.find((r) => (r[1] || '').toLowerCase().includes('carne'));
+    if (carneRow) {
+      document.getElementById('kpiCarne').textContent = `${fmtMXN(parseFloat(carneRow[7]) || 0)}/kg`;
+      document.getElementById('kpiCarneNote').textContent = `Con ${carneRow[6]}% de merma`;
+    }
+  } catch (err) {
+    console.error('Error calculando KPIs:', err);
+  }
+}
+
+updateKPIs();
 loadCSV('datos/promociones.csv');
