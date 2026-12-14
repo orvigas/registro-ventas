@@ -57,10 +57,20 @@ export function renderPosCatalog(cat = posCat) {
 
   grid.innerHTML = '';
   prods.forEach((p) => {
+    const icon = posCat === 'Bebidas' ? 'local_drink' : posCat === 'Promociones' ? 'celebration' : 'lunch_dining';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'pos-prod-card';
-    btn.innerHTML = `<span class="pos-prod-name">${p.nombre}</span><strong class="pos-prod-price">${fmtMXN(p.precio_mxn)}</strong>`;
+    btn.innerHTML = `
+      <div class="pos-prod-head">
+        <span class="pos-prod-name">${p.nombre}</span>
+        <span class="material-symbols-outlined pos-prod-icon" aria-hidden="true">${icon}</span>
+      </div>
+      <div class="pos-prod-foot">
+        <span class="pos-prod-cat">${p.categoria}</span>
+        <strong class="pos-prod-price">${fmtMXN(p.precio_mxn)}</strong>
+      </div>
+    `;
     btn.onclick = () => {
       const existing = posItems.find((i) => i.producto === p.nombre);
       if (existing) existing.unidades += 1;

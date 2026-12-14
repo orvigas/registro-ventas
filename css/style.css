@@ -836,33 +836,68 @@ tr:hover td {
 }
 
 .pos-prod-card {
-  min-height: 68px;
-  padding: 0.65rem 0.75rem;
-  border: 1.5px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
+  min-height: 112px;
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
   color: var(--text);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   text-align: left;
   cursor: pointer;
-  gap: 0.35rem;
+  gap: 0.65rem;
+  transition: border-color 0.1s ease-out, background-color 0.1s ease-out, transform 0.1s ease-out;
+}
+
+.pos-prod-card:hover {
+  border-color: var(--accent);
+  background: rgba(253, 242, 239, 0.5);
 }
 
 .pos-prod-card:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
   background: var(--accent-soft);
   border-color: var(--accent);
 }
 
+.pos-prod-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.pos-prod-icon {
+  font-size: 20px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.pos-prod-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.pos-prod-cat {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .pos-prod-name {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.25;
 }
 
 .pos-prod-price {
+  font-size: 1.05rem;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
