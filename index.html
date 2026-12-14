@@ -107,6 +107,12 @@
     <section class="panel form-panel" id="ventaFormSection" style="display: none;" aria-label="Captura de ventas por turno">
       <div class="panel-header">
         <h2 class="panel-title">Registrar Venta por Turno</h2>
+        <div class="quick-sales" aria-label="Venta rápida 1 toque">
+          <button type="button" class="btn-quick" data-quick-name="Orden de Quesabirrias (2 pzas + consome)" data-quick-price="90" data-quick-turno="Fin de semana (8:00-15:00)">+1 Orden ($90)</button>
+          <button type="button" class="btn-quick" data-quick-name="Quesabirria (pieza)" data-quick-price="45" data-quick-turno="Fin de semana (8:00-15:00)">+1 Quesabirria ($45)</button>
+          <button type="button" class="btn-quick" data-quick-name="Taco de birria (pieza)" data-quick-price="30" data-quick-turno="Fin de semana (8:00-15:00)">+1 Taco ($30)</button>
+          <button type="button" class="btn-quick" data-quick-name="Molote de Tinga" data-quick-price="30" data-quick-turno="Martes a Viernes">+1 Molote ($30)</button>
+        </div>
       </div>
       <form id="ventaForm" class="venta-form">
         <label>Fecha
@@ -155,6 +161,15 @@
         </div>
       </form>
       <div id="formMsg" class="form-msg" role="status" aria-live="polite"></div>
+      <div class="cuadre-box" aria-label="Cuadre de caja físico">
+        <label>Fondo Inicial ($)
+          <input type="number" id="cFondo" min="0" step="1" value="500">
+        </label>
+        <label>Efectivo Contado ($)
+          <input type="number" id="cContado" min="0" step="1" placeholder="0.00">
+        </label>
+        <div id="cuadreResult" class="cuadre-result">Ingresa el efectivo contado para cuadrar caja.</div>
+      </div>
     </section>
 
     <section class="panel form-panel" id="crudSection" style="display: none;" aria-label="Gestión CRUD">

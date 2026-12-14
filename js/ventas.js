@@ -90,6 +90,33 @@ export async function loadCatalogo() {
   }
 }
 
+let lastEfectivoDia = 0;
+
+function updateCuadre() {
+  const cFondo = document.getElementById('cFondo');
+  const cContado = document.getElementById('cContado');
+  const resEl = document.getElementById('cuadreResult');
+  if (!cFondo || !cContado || !resEl) return;
+  if (cContado.value === '') {
+    resEl.textContent = `Esperado en caja: ${fmtMXN((Number(cFondo.value) || 0) + lastEfectivoDia)}`;
+    resEl.className = 'cuadre-result';
+    return;
+  }
+  const esperado = (Number(cFondo.value) || 0) + lastEfectivoDia;
+  const contado = Number(cContado.value) || 0;
+  const diff = contado - esperado;
+  if (Math.abs(diff) < 0.01) {
+    resEl.textContent = `Caja cuadrada (${fmtMXN(esperado)})`;
+    resEl.className = 'cuadre-result ok';
+  } else if (diff > 0) {
+    resEl.textContent = `Sobra ${fmtMXN(diff)} (esperado ${fmtMXN(esperado)})`;
+    resEl.className = 'cuadre-result ok';
+  } else {
+    resEl.textContent = `Falta ${fmtMXN(Math.abs(diff))} (esperado ${fmtMXN(esperado)})`;
+    resEl.className = 'cuadre-result warn';
+  }
+}
+
 export async function loadVentasDiaView(onUpdated) {
   const statusMsg = document.getElementById('statusMsg');
   const thead = document.querySelector('#dataTable thead');
@@ -138,6 +165,8 @@ export async function loadVentasDiaView(onUpdated) {
   thead.appendChild(trHead);
 
   if (mapped.length === 0) {
+    lastEfectivoDia = 0;
+    updateCuadre();
     statusMsg.textContent = `Sin ventas registradas para el ${fechaSel}.`;
     return;
   }
@@ -145,6 +174,8 @@ export async function loadVentasDiaView(onUpdated) {
   const totalDia = mapped.reduce((acc, m) => acc + (Number(m.row[5]) || 0), 0);
   const totalEf = mapped.filter((m) => /^efectivo$/i.test(m.row[7])).reduce((a, m) => a + (Number(m.row[5]) || 0), 0);
   const totalTr = mapped.filter((m) => /^transferencia$/i.test(m.row[7])).reduce((a, m) => a + (Number(m.row[5]) || 0), 0);
+  lastEfectivoDia = totalEf;
+  updateCuadre();
   statusMsg.textContent = `${mapped.length} venta(s) el ${fechaSel} — Total: ${fmtMXN(totalDia)} | Efectivo: ${fmtMXN(totalEf)} | Transferencia: ${fmtMXN(totalTr)}`;
 
   mapped.forEach(({ id, row }) => {
@@ -231,6 +262,38 @@ export function initVentasForm(onUpdated) {
     formMsg.textContent = text;
     formMsg.className = `form-msg ${type}`;
   };
+
+  const cFondo = document.getElementById('cFondo');
+  const cContado = document.getElementById('cContado');
+  if (cFondo) cFondo.addEventListener('input', updateCuadre);
+  if (cContado) cContado.addEventListener('input', updateCuadre);
+
+  document.querySelectorAll('.btn-quick').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const fecha = (vFecha && vFecha.value) || new Date().toISOString().split('T')[0];
+      const nombre = btn.dataset.quickName;
+      const precio = Number(btn.dataset.quickPrice);
+      const turnoNombre = btn.dataset.quickTurno;
+      const turno_id = turnoNombre.includes('Fin') ? 1 : 2;
+      const catProd = catalogoProductos.find((p) => p.nombre === nombre && p.turno === turnoNombre);
+      const payload = {
+        fecha,
+        turno_id,
+        producto_id: catProd ? catProd.id : null,
+        producto_custom: catProd ? null : nombre,
+        unidades_vendidas: 1,
+        precio_venta_mxn: precio,
+        costo_empaque_unitario_mxn: 4,
+        metodo_pago_id: 1,
+        notas: 'Venta rápida',
+      };
+      const { error } = await sb.from('ventas_turno').insert([payload]);
+      if (error) return setFormMsg(`Error: ${error.message}`, 'error');
+      setFormMsg(`+1 ${nombre} registrado.`, 'ok');
+      loadVentasDiaView(onUpdated);
+      if (onUpdated) onUpdated();
+    });
+  });
 
   if (ventaForm) {
     ventaForm.addEventListener('submit', async (e) => {
