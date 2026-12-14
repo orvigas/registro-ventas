@@ -26,7 +26,7 @@ export async function refreshTurnoCaja() {
     .order('id', { ascending: false });
 
   const openList = (data || []).filter((t) => {
-    if (!isAdmin) return true;
+    if (!isAdmin) return t.usuario_id === myUid;
     if (activeTurnoCaja && t.id === activeTurnoCaja.id) return true;
     if (t.usuario_id && t.usuario_id !== myUid && t.bloqueado_por_admin) return false;
     return true;
@@ -66,7 +66,8 @@ export async function refreshTurnoCaja() {
   }
 
   const btnSoltar = document.getElementById('btnSoltarCaja');
-  if (btnSoltar) btnSoltar.style.display = (isAdmin && activeTurnoCaja) ? 'inline-block' : 'none';
+  const isTakenOperatorCaja = isAdmin && activeTurnoCaja && activeTurnoCaja.usuario_id && activeTurnoCaja.usuario_id !== myUid;
+  if (btnSoltar) btnSoltar.style.display = isTakenOperatorCaja ? 'inline-block' : 'none';
 
   if (!activeTurnoCaja) {
     if (openBox) openBox.style.display = 'flex';
