@@ -27,6 +27,7 @@ export async function refreshTurnoCaja() {
 
   const openList = (data || []).filter((t) => {
     if (!isAdmin) return true;
+    if (activeTurnoCaja && t.id === activeTurnoCaja.id) return true;
     if (t.usuario_id && t.usuario_id !== myUid && t.bloqueado_por_admin) return false;
     return true;
   });
