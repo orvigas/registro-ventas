@@ -14,7 +14,8 @@ Aplicación web progresiva (**PWA**) alojada en **GitHub Pages** y conectada a *
 
 ## Configuración de Base de Datos (Supabase)
 1. Crea los usuarios en **Authentication → Users** (marcando *Auto Confirm User*).
-2. Ejecuta `sql/supabase_setup.sql` en el **SQL Editor** de Supabase.
+2. Ejecuta `sql/supabase_setup.sql` en el **SQL Editor** de Supabase (esto crea las tablas 3FN, vincula los usuarios en `perfiles_usuarios` y carga los datos iniciales).
+3. Si agregas un usuario nuevo después, vuelve a ejecutar los `INSERT INTO public.perfiles_usuarios` para vincular su `id` y `rol`.
 
 > [!IMPORTANT]
 > **Detalle crítico de RLS en Supabase:** Al iniciar sesión con Supabase Auth, el rol del usuario en Postgres cambia de `anon` a `authenticated`. Por ello, todas las políticas RLS deben otorgar permisos `to anon, authenticated` (ya corregido en `sql/supabase_setup.sql`); de lo contrario, Postgres bloqueará cualquier `INSERT`, `UPDATE` o `DELETE` desde los formularios.
