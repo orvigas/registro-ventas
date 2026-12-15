@@ -1081,12 +1081,11 @@ tr:hover td {
     overflow: visible;
   }
   .pos-ticket {
-    display: none;
-    position: fixed;
-    inset: auto 0 64px 0;
-    max-height: 70dvh;
-    z-index: 45;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.2);
+    display: flex;
+    position: static;
+    max-height: none;
+    width: 100%;
+    box-shadow: none;
   }
   .pos-ticket.open {
     display: flex;
