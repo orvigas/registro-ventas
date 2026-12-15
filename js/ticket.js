@@ -1,61 +1,71 @@
 import { fmtMXN } from './supabase.js';
 
 let lastTicketData = null;
-let receiptPrinter = null;
-let lastPrinterDevice = null;
+let btDevice = null;
+let btCharacteristic = null;
+
+function buildEscPosTicket(data) {
+  const esc = (arr) => String.fromCharCode(...arr);
+  const clean = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const lines = [
+    esc([0x1b, 0x40]),
+    esc([0x1b, 0x61, 0x01]),
+    'BIRRIERIA EL MUNECO\n',
+    'Autentica Birria de Res\n',
+    '--------------------------------\n',
+    esc([0x1b, 0x61, 0x00]),
+    `Fecha: ${clean(data.fecha)}\n`,
+    `Turno: ${clean(data.turno)}\n`,
+    `Mesa: ${clean(data.mesa || 'Para llevar')}\n`,
+    `Pago: ${clean(data.metodo)}\n`,
+    '--------------------------------\n',
+    ...data.lista.map((i) => `${i.unidades}x ${clean(i.producto)}\n  ${fmtMXN(i.precio)} c/u  ${fmtMXN(i.total)}\n`),
+    '--------------------------------\n',
+    esc([0x1b, 0x45, 0x01]),
+    `TOTAL: ${fmtMXN(data.total)}\n`,
+    esc([0x1b, 0x45, 0x00]),
+    esc([0x1b, 0x61, 0x01]),
+    '\nGracias por su preferencia!\n\n\n\n',
+    esc([0x1d, 0x56, 0x00]),
+  ];
+  return new TextEncoder().encode(lines.join(''));
+}
+
+async function getWritableCharacteristic() {
+  if (!btDevice) {
+    btDevice = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'],
+    });
+    btDevice.addEventListener('gattserverdisconnected', () => { btCharacteristic = null; });
+  }
+  if (!btDevice.gatt.connected) {
+    btCharacteristic = null;
+    await btDevice.gatt.connect();
+  }
+  if (btCharacteristic) return btCharacteristic;
+  const services = await btDevice.gatt.getPrimaryServices();
+  for (const svc of services) {
+    const chars = await svc.getCharacteristics();
+    const writable = chars.find((c) => c.properties.writeWithoutResponse || c.properties.write);
+    if (writable) { btCharacteristic = writable; return writable; }
+  }
+  throw new Error('No se encontró característica de escritura ESC/POS.');
+}
 
 async function printViaBluetooth(data) {
   try {
-    const [{ default: WebBluetoothReceiptPrinter }, { default: ReceiptPrinterEncoder }] = await Promise.all([
-      import('https://cdn.jsdelivr.net/npm/@point-of-sale/webbluetooth-receipt-printer@1/+esm'),
-      import('https://cdn.jsdelivr.net/npm/@point-of-sale/receipt-printer-encoder@2/+esm'),
-    ]);
-
-    if (!receiptPrinter) {
-      receiptPrinter = new WebBluetoothReceiptPrinter();
-      receiptPrinter.addEventListener('connected', (device) => { lastPrinterDevice = device; });
-      receiptPrinter.addEventListener('disconnected', () => { lastPrinterDevice = null; });
+    const char = await getWritableCharacteristic();
+    const bytes = buildEscPosTicket(data);
+    for (let i = 0; i < bytes.length; i += 20) {
+      const chunk = bytes.slice(i, i + 20);
+      if (char.properties.writeWithoutResponse) await char.writeValueWithoutResponse(chunk);
+      else await char.writeValue(chunk);
+      await new Promise((r) => setTimeout(r, 15));
     }
-
-    if (!lastPrinterDevice) {
-      await receiptPrinter.connect();
-    } else {
-      await receiptPrinter.reconnect(lastPrinterDevice);
-    }
-
-    const encoder = new ReceiptPrinterEncoder({ language: 'esc-pos', codepageMapping: 'epson' });
-    encoder
-      .initialize()
-      .codepage('cp858')
-      .align('center')
-      .bold(true).line('BIRRIERÍA EL MUÑECO').bold(false)
-      .line('Auténtica Birria de Res')
-      .line('--------------------------------')
-      .align('left')
-      .line(`Fecha: ${data.fecha}`)
-      .line(`Turno: ${data.turno}`)
-      .line(`Mesa: ${data.mesa || 'Para llevar'}`)
-      .line(`Pago: ${data.metodo}`)
-      .line('--------------------------------');
-
-    data.lista.forEach((i) => {
-      encoder
-        .line(`${i.unidades}x ${i.producto}`)
-        .line(`  ${fmtMXN(i.precio)} c/u   ${fmtMXN(i.total)}`);
-    });
-
-    const bytes = encoder
-      .line('--------------------------------')
-      .bold(true).line(`TOTAL: ${fmtMXN(data.total)}`).bold(false)
-      .align('center')
-      .newline()
-      .line('¡Gracias por su preferencia!')
-      .newline().newline().newline()
-      .cut()
-      .encode();
-
-    await receiptPrinter.print(bytes);
   } catch (err) {
+    btCharacteristic = null;
+    if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect();
     if (err && err.name === 'NotFoundError') return window.print();
     window.alert(`Error Bluetooth: ${err.message}`);
   }
