@@ -15,17 +15,19 @@ const dateChips = document.getElementById('dateChips');
 const statusMsg = document.getElementById('statusMsg');
 
 let toastTimer = null;
+let toastHideTimer = null;
 window.showToast = function showToast(msg, type = 'ok') {
   const el = document.getElementById('appToast');
   if (!el) return;
+  if (toastTimer) clearTimeout(toastTimer);
+  if (toastHideTimer) clearTimeout(toastHideTimer);
   el.textContent = msg;
   el.className = `app-toast app-toast--${type}`;
   el.hidden = false;
   requestAnimationFrame(() => el.classList.add('show'));
-  if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.remove('show');
-    setTimeout(() => { el.hidden = true; }, 220);
+    toastHideTimer = setTimeout(() => { el.hidden = true; }, 220);
   }, 3000);
 };
 const thead = document.querySelector('#dataTable thead');

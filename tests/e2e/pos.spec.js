@@ -21,3 +21,29 @@ test('Admin inicia sesion y visualiza 1. Pedidos y Caja sin errores', async ({ p
   await expect(page.locator('#cajaTurnoSection')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Toast M3, buscador rapido y resumen P&L en Reportes funcionan sin errores', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('/');
+  await page.fill('#loginEmail', 'orvigas@gmail.com');
+  await page.fill('#loginPassword', 'Muneco#2026!AdminOV');
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator('#appMain')).toBeVisible({ timeout: 10000 });
+
+  await page.evaluate(() => window.showToast('Prueba M3', 'ok'));
+  await expect(page.locator('#appToast')).toBeVisible();
+  await expect(page.locator('#appToast')).toHaveText('Prueba M3');
+
+  await page.click('.tab[data-file="datos/ventas_turno.csv"]');
+  await expect(page.locator('#pnlSummaryCard')).toBeVisible();
+  await expect(page.locator('#pnlIngresos')).toContainText('$');
+  await expect(page.locator('#pnlGastos')).toContainText('$');
+  await expect(page.locator('#pnlFlujoNeto')).toContainText('$');
+
+  await expect(page.locator('#tableQuickSearch')).toBeVisible();
+  await page.fill('#tableQuickSearch', 'zzznomatchzzz');
+  const visibleRows = await page.locator('#tableBody tr:visible').count();
+  expect(visibleRows).toBe(0);
+  expect(errors).toEqual([]);
+});
