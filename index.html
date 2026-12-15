@@ -138,6 +138,26 @@
       </article>
     </section>
 
+    <section id="pnlSummaryCard" class="panel pnl-card" aria-label="Resumen P&L Semanal">
+      <div class="panel-header">
+        <h2 class="panel-title">Resumen P&amp;L (Semana Actual)</h2>
+      </div>
+      <div class="pnl-grid">
+        <div class="pnl-item">
+          <span class="pnl-label">Ingresos Semana</span>
+          <strong id="pnlIngresos" class="pnl-value tabular-nums">$0.00</strong>
+        </div>
+        <div class="pnl-item">
+          <span class="pnl-label">Gastos (Fijos + Var.)</span>
+          <strong id="pnlGastos" class="pnl-value tabular-nums">$0.00</strong>
+        </div>
+        <div class="pnl-item">
+          <span class="pnl-label">Flujo Neto</span>
+          <strong id="pnlFlujoNeto" class="pnl-value tabular-nums">$0.00</strong>
+        </div>
+      </div>
+    </section>
+
     <section id="cajaTurnoSection" class="panel caja-bar" style="display: none;" aria-label="Control de turno y caja">
       <div id="cajaOpenBox" class="caja-row" style="display: none; align-items: flex-end;">
         <label class="caja-field">Turnos abiertos
@@ -488,6 +508,7 @@
           <input type="date" id="diaFiltro" class="search-box" style="display: none; min-width: 150px;" aria-label="Filtrar por fecha">
           <input type="date" id="tableDateFilter" class="search-box" style="display: none; min-width: 150px;" aria-label="Filtrar tabla por fecha">
           <input type="search" id="searchInput" class="search-box" placeholder="Filtrar registros...">
+          <input type="search" id="tableQuickSearch" class="search-box" placeholder="Búsqueda rápida en tabla..." aria-label="Búsqueda rápida en tabla">
           <button type="button" id="exportFilteredBtn" class="btn-secondary btn-logout">CSV Filtrado</button>
           <button type="button" id="exportAllBtn" class="btn-secondary btn-logout">CSV Todo</button>
         </div>
@@ -498,7 +519,7 @@
       <div class="table-wrap">
         <table id="dataTable">
           <thead></thead>
-          <tbody></tbody>
+          <tbody id="tableBody"></tbody>
         </table>
       </div>
     </section>
@@ -576,6 +597,8 @@
       </div>
     </div>
   </dialog>
+
+  <div id="appToast" class="app-toast" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="js/components/ticket-modal.js"></script>

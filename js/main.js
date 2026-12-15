@@ -13,6 +13,21 @@ const searchInput = document.getElementById('searchInput');
 const tableDateFilter = document.getElementById('tableDateFilter');
 const dateChips = document.getElementById('dateChips');
 const statusMsg = document.getElementById('statusMsg');
+
+let toastTimer = null;
+window.showToast = function showToast(msg, type = 'ok') {
+  const el = document.getElementById('appToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = `app-toast app-toast--${type}`;
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('show'));
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => { el.hidden = true; }, 220);
+  }, 3000);
+};
 const thead = document.querySelector('#dataTable thead');
 const tbody = document.querySelector('#dataTable tbody');
 const ventaFormSection = document.getElementById('ventaFormSection');
@@ -199,6 +214,18 @@ function applyTableFilters() {
 }
 
 searchInput.addEventListener('input', applyTableFilters);
+const tableQuickSearch = document.getElementById('tableQuickSearch');
+if (tableQuickSearch) {
+  tableQuickSearch.addEventListener('input', () => {
+    const q = tableQuickSearch.value.trim().toLowerCase();
+    const tbody = document.getElementById('tableBody') || document.querySelector('#dataTable tbody');
+    if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach((tr) => {
+      const text = (tr.textContent || '').toLowerCase();
+      tr.style.display = !q || text.includes(q) ? '' : 'none';
+    });
+  });
+}
 if (tableDateFilter) tableDateFilter.addEventListener('change', () => { if (activeFilePath) loadCSV(activeFilePath); });
 
 tabs.forEach((tab) => {
@@ -213,7 +240,7 @@ tabs.forEach((tab) => {
     const isLogs = tab.dataset.file === 'datos/audit_logs.csv';
     const isUsers = tab.dataset.file === 'datos/perfiles_usuarios.csv';
     const isReportes = tab.dataset.file === 'datos/ventas_turno.csv';
-    document.querySelectorAll('.promo-banner, .kpis, .pe-bar-panel, .insights-grid').forEach((el) => {
+    document.querySelectorAll('.promo-banner, .kpis, .pe-bar-panel, .insights-grid, .pnl-card').forEach((el) => {
       el.style.display = isReportes ? '' : 'none';
     });
     const configSection = document.getElementById('configSection');

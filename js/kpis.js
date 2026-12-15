@@ -28,11 +28,16 @@ export async function updateKPIs() {
     }
 
     let fijosSem = 0;
+    let variablesSem = 0;
     gastosRows.forEach((r) => {
-      if ((r[3] || '').toLowerCase() === 'fijo') {
+      const tipo = (r[3] || '').toLowerCase();
+      if (tipo === 'fijo') {
         fijosSem += toWeekly(parseFloat(r[4]) || 0, r[5]);
+      } else if (tipo === 'variable') {
+        variablesSem += toWeekly(parseFloat(r[4]) || 0, r[5]);
       }
     });
+    const gastosSem = fijosSem + variablesSem;
 
     const pe = fijosSem / 0.4167;
     document.getElementById('kpiFijos').textContent = fmtMXN(fijosSem);
@@ -68,6 +73,18 @@ export async function updateKPIs() {
       peFill.style.width = `${pct.toFixed(1)}%`;
       peFill.classList.toggle('ok', ventaSem >= pe);
       peText.textContent = `(${mondayIso} al ${sundayIso}) ${fmtMXN(ventaSem)} / ${fmtMXN(pe)} (${pct.toFixed(0)}%)`;
+
+      const pnlIngresos = document.getElementById('pnlIngresos');
+      const pnlGastos = document.getElementById('pnlGastos');
+      const pnlFlujo = document.getElementById('pnlFlujoNeto');
+      if (pnlIngresos && pnlGastos && pnlFlujo) {
+        const flujo = ventaSem - gastosSem;
+        pnlIngresos.textContent = fmtMXN(ventaSem);
+        pnlGastos.textContent = fmtMXN(gastosSem);
+        pnlFlujo.textContent = fmtMXN(flujo);
+        pnlFlujo.classList.toggle('pnl-positive', flujo >= 0);
+        pnlFlujo.classList.toggle('pnl-negative', flujo < 0);
+      }
 
       const bannerText = document.getElementById('promoBannerText');
       if (bannerText) {
