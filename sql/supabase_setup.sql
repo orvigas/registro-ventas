@@ -474,3 +474,12 @@ CREATE POLICY "audit_logs_select_admin" ON audit_logs
   );
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- 12. PRODUCTO ADICIONAL: QUESO EXTRA ($5.00 MXN)
+-- ============================================================================
+INSERT INTO catalogo_productos (turno_id, categoria, nombre, precio_mxn)
+SELECT 1, 'Alimentos', 'Queso extra', 5.00
+WHERE NOT EXISTS (
+  SELECT 1 FROM catalogo_productos WHERE nombre = 'Queso extra' AND turno_id = 1
+);
