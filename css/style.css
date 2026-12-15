@@ -175,6 +175,9 @@ main.container {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   padding-bottom: 2px;
+  padding-right: 1.5rem;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
 }
 
 .tabs::-webkit-scrollbar {
@@ -222,6 +225,10 @@ main.container {
   background: var(--surface);
 }
 
+select.search-box {
+  padding-right: 2rem;
+}
+
 .status-msg {
   padding: 0.85rem 1.25rem;
   font-size: 0.875rem;
@@ -231,8 +238,10 @@ main.container {
 
 .table-wrap {
   width: 100%;
+  max-width: 100%;
   max-height: 540px;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1235,6 +1244,18 @@ tr:hover td {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .tabs .tab {
+    min-height: 48px;
+  }
+
+  .btn-logout,
+  .btn-row,
+  .pos-cat-btn,
+  .mesa-chip,
+  #exportCsvBtn {
+    min-height: 48px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -1330,10 +1351,14 @@ tr:hover td {
 .tabs .tab {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.45rem;
   padding: 0.42rem 0.72rem;
   font-size: 0.82rem;
-  min-height: 36px;
+  min-height: 44px;
+}
+
+#userUnifiedForm {
+  align-items: end;
 }
 .tabs .tab .material-symbols-outlined {
   font-size: 17px;
