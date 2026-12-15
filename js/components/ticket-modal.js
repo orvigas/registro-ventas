@@ -12,6 +12,7 @@ class TicketModal extends HTMLElement {
                 <option value="full">Carta / A4</option>
               </select>
               <button type="button" id="ticketPrintBtn" class="btn-primary" style="min-width: 100px;">Imprimir</button>
+              <button type="button" id="ticketBtBtn" class="btn-secondary" title="Imprimir por Bluetooth (ESC/POS)">Bluetooth</button>
               <button type="button" id="ticketCloseBtn" class="btn-secondary">Cerrar</button>
             </div>
           </div>
