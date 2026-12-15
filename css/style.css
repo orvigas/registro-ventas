@@ -1302,7 +1302,8 @@ tr:hover td {
 }
 
 #cajaAlertModal,
-#adminPinModal {
+#adminPinModal,
+#posNotaModal {
   border: none;
   outline: none;
   box-shadow: none;
@@ -1314,12 +1315,14 @@ tr:hover td {
   overflow: visible;
 }
 #cajaAlertModal::backdrop,
-#adminPinModal::backdrop {
+#adminPinModal::backdrop,
+#posNotaModal::backdrop {
   background: rgba(24, 28, 26, 0.55);
   backdrop-filter: blur(2px);
 }
 #cajaAlertModal[open] .caja-alert-card,
-#adminPinModal[open] .caja-alert-card {
+#adminPinModal[open] .caja-alert-card,
+#posNotaModal[open] .caja-alert-card {
   background: var(--md-sys-color-surface-container-lowest, #ffffff);
   color: var(--md-sys-color-on-surface, #181c1a);
   border: 1px solid var(--md-sys-color-outline-variant, #dfdbd4);
@@ -1331,6 +1334,36 @@ tr:hover td {
 @keyframes cajaModalIn {
   from { opacity: 0; transform: translateY(10px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pos-nota-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+.pos-nota-chip {
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--md-sys-color-outline-variant, #dfdbd4);
+  background: var(--md-sys-color-surface-container, #f5f2eb);
+  color: var(--md-sys-color-on-surface, #181c1a);
+  font-size: 0.85rem;
+  cursor: pointer;
+  min-height: 36px;
+}
+.pos-nota-chip:hover {
+  background: var(--md-sys-color-secondary-container, #e8dfd1);
+}
+.pos-ticket-note {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted, #6b6b6b);
+  margin-top: 0.15rem;
+}
+.pos-order-nota-btn.has-nota {
+  background: var(--md-sys-color-secondary-container, #e8dfd1);
+  font-weight: 600;
 }
 
 /* Unificación de estilo, backdrop y animación para todos los modales */

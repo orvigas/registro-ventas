@@ -238,6 +238,7 @@
           <div class="pos-tipo-toggle">
             <button type="button" class="tab pos-tipo-btn active" data-tipo="Comer Aquí">Comer Aquí</button>
             <button type="button" class="tab pos-tipo-btn" data-tipo="Para Llevar">Para Llevar</button>
+            <button type="button" id="posOrderNotaBtn" class="tab pos-order-nota-btn">+ Nota</button>
           </div>
           <div id="posMesaChips" class="pos-mesa-chips"></div>
         </div>
@@ -594,6 +595,23 @@
       <div style="display: flex; gap: 0.5rem;">
         <button type="button" id="adminPinCancelBtn" class="btn-secondary" style="flex: 1; min-height: 44px;">Cancelar</button>
         <button type="button" id="adminPinConfirmBtn" class="btn-primary" style="flex: 1; min-height: 44px;">Autorizar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="posNotaModal" class="caja-alert-dialog">
+    <div class="caja-alert-card">
+      <h3 id="posNotaTitle" style="margin: 0 0 0.75rem 0;">Nota</h3>
+      <div class="pos-nota-chips">
+        <button type="button" class="pos-nota-chip" data-nota="Sin cebolla">Sin cebolla</button>
+        <button type="button" class="pos-nota-chip" data-nota="Con todo">Con todo</button>
+        <button type="button" class="pos-nota-chip" data-nota="Consomé aparte">Consomé aparte</button>
+        <button type="button" class="pos-nota-chip" data-nota="Bien dorada">Bien dorada</button>
+      </div>
+      <input type="text" id="posNotaInput" class="search-box" placeholder="Ej. Sin cebolla, bien dorada..." autocomplete="off" style="width: 100%; margin-bottom: 1rem;">
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="button" id="posNotaCancelBtn" class="btn-secondary" style="flex: 1; min-height: 44px;">Cancelar</button>
+        <button type="button" id="posNotaSaveBtn" class="btn-primary" style="flex: 1; min-height: 44px;">Guardar</button>
       </div>
     </div>
   </dialog>

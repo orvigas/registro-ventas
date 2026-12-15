@@ -261,7 +261,7 @@ tabs.forEach((tab) => {
     const comandasSection = document.getElementById('comandasSection');
     if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
     if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
-    if (ventaFormSection) ventaFormSection.style.display = isDia ? 'block' : 'none';
+    if (ventaFormSection) ventaFormSection.style.display = 'none';
     if (diaFiltro) diaFiltro.style.display = isDia ? 'inline-block' : 'none';
     searchInput.style.display = isDia ? 'none' : 'inline-block';
 

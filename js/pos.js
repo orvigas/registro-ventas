@@ -4,6 +4,7 @@ import { addItemToComanda, loadComandasAbiertas } from './comandas.js';
 import { openTicketPreview } from './ticket.js';
 
 let posItems = [];
+let posOrderNota = '';
 let posTipo = 'Comer Aquí';
 let posTurno = 'Fin de semana (8:00-15:00)';
 let posCat = 'Alimentos';
@@ -50,7 +51,21 @@ export async function renderPosMesas() {
     b.textContent = m.nombre;
     b.onclick = () => {
       posMesa = m;
-      renderPosMesas();
+      const orderNotaBtn = document.getElementById('posOrderNotaBtn');
+  if (orderNotaBtn) {
+    orderNotaBtn.onclick = () => {
+      openNotaModal({
+        title: 'Nota de la orden',
+        initialValue: posOrderNota,
+        onSave: (val) => {
+          posOrderNota = val;
+          renderPosTicket();
+        },
+      });
+    };
+  }
+
+  renderPosMesas();
     };
     wrap.appendChild(b);
   });
@@ -95,7 +110,7 @@ export function renderPosCatalog(cat = posCat) {
     const addOne = () => {
       const item = posItems.find((i) => i.producto === p.nombre);
       if (item) item.unidades += 1;
-      else posItems.push({ producto_id: p.id || null, producto: p.nombre, unidades: 1, precio: Number(p.precio_mxn) });
+      else posItems.push({ producto_id: p.id || null, producto: p.nombre, unidades: 1, precio: Number(p.precio_mxn), notas: '' });
       renderPosTicket();
       renderPosCatalog(posCat);
     };
@@ -129,11 +144,50 @@ export function renderPosCatalog(cat = posCat) {
   });
 }
 
+function openNotaModal({ title, initialValue, onSave }) {
+  const modal = document.getElementById('posNotaModal');
+  const titleEl = document.getElementById('posNotaTitle');
+  const input = document.getElementById('posNotaInput');
+  const cancelBtn = document.getElementById('posNotaCancelBtn');
+  const saveBtn = document.getElementById('posNotaSaveBtn');
+  if (!modal || !input || !cancelBtn || !saveBtn) return;
+
+  if (titleEl) titleEl.textContent = title || 'Nota';
+  input.value = initialValue || '';
+
+  modal.querySelectorAll('.pos-nota-chip').forEach((chip) => {
+    chip.onclick = () => {
+      const val = chip.dataset.nota || chip.textContent.trim();
+      const current = input.value.trim();
+      if (!current) {
+        input.value = val;
+      } else if (!current.toLowerCase().includes(val.toLowerCase())) {
+        input.value = `${current}, ${val}`;
+      }
+      input.focus();
+    };
+  });
+
+  cancelBtn.onclick = () => modal.close();
+  saveBtn.onclick = () => {
+    onSave(input.value.trim());
+    modal.close();
+  };
+
+  modal.showModal();
+  input.focus();
+}
+
 export function renderPosTicket() {
   const list = document.getElementById('posTicketItems');
   const cobroBtn = document.getElementById('posCobrarBtn');
   const guardarBtn = document.getElementById('posGuardarBtn');
   const mobTotal = document.getElementById('posMobileTotal');
+  const orderNotaBtn = document.getElementById('posOrderNotaBtn');
+  if (orderNotaBtn) {
+    orderNotaBtn.textContent = posOrderNota ? 'Nota ✓' : '+ Nota';
+    orderNotaBtn.classList.toggle('has-nota', Boolean(posOrderNota));
+  }
   if (!list || !cobroBtn) return;
 
   const total = calcTotal();
@@ -155,15 +209,27 @@ export function renderPosTicket() {
       <div class="pos-t-info">
         <strong>${it.producto}</strong>
         <span>${fmtMXN(it.precio * it.unidades)}</span>
+        ${it.notas ? `<small class="pos-ticket-note">${it.notas}</small>` : ''}
       </div>
       <div class="pos-t-qty">
+        <button type="button" class="btn-qty btn-nota" aria-label="Nota"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span></button>
         <button type="button" class="btn-qty" aria-label="Restar">−</button>
         <span>${it.unidades}</span>
         <button type="button" class="btn-qty" aria-label="Sumar">+</button>
         <button type="button" class="btn-qty danger" aria-label="Eliminar">×</button>
       </div>
     `;
-    const [bMenos, bMas, bDel] = row.querySelectorAll('.btn-qty');
+    const [bNota, bMenos, bMas, bDel] = row.querySelectorAll('.btn-qty');
+    bNota.onclick = () => {
+      openNotaModal({
+        title: `Nota: ${it.producto}`,
+        initialValue: it.notas || '',
+        onSave: (val) => {
+          it.notas = val;
+          renderPosTicket();
+        },
+      });
+    };
     bMenos.onclick = () => {
       if (it.unidades > 1) it.unidades -= 1;
       else posItems.splice(idx, 1);
@@ -243,7 +309,21 @@ export function initPos(onPaid) {
       document.querySelectorAll('.pos-tipo-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       posTipo = btn.dataset.tipo;
-      renderPosMesas();
+      const orderNotaBtn = document.getElementById('posOrderNotaBtn');
+  if (orderNotaBtn) {
+    orderNotaBtn.onclick = () => {
+      openNotaModal({
+        title: 'Nota de la orden',
+        initialValue: posOrderNota,
+        onSave: (val) => {
+          posOrderNota = val;
+          renderPosTicket();
+        },
+      });
+    };
+  }
+
+  renderPosMesas();
     };
   });
 
@@ -310,23 +390,27 @@ export function initPos(onPaid) {
       const metodo_pago_id = posMetodo === 'Transferencia' ? 2 : 1;
       const mesa = posTipo === 'Para Llevar' ? 'Para llevar' : posMesa.nombre;
 
-      const rows = posItems.map((it) => ({
-        fecha,
-        turno_id,
-        producto_id: it.producto_id,
-        producto_custom: it.producto_id ? null : it.producto,
-        unidades_vendidas: it.unidades,
-        precio_venta_mxn: it.precio,
-        costo_empaque_unitario_mxn: posTipo === 'Para Llevar' ? 4 : 0,
-        metodo_pago_id,
-        notas: `${posTipo} | ${mesa}`,
-      }));
+      const rows = posItems.map((it) => {
+        const extraNotas = [posOrderNota, it.notas].filter(Boolean).join(' | ');
+        return {
+          fecha,
+          turno_id,
+          producto_id: it.producto_id,
+          producto_custom: it.producto_id ? null : it.producto,
+          unidades_vendidas: it.unidades,
+          precio_venta_mxn: it.precio,
+          costo_empaque_unitario_mxn: posTipo === 'Para Llevar' ? 4 : 0,
+          metodo_pago_id,
+          notas: extraNotas ? `${posTipo} | ${mesa} | ${extraNotas}` : `${posTipo} | ${mesa}`,
+        };
+      });
 
       const snapshotItems = posItems.map((i) => ({ ...i, total: i.precio * i.unidades }));
       const total = calcTotal();
 
       if (sb) await sb.from('ventas_turno').insert(rows);
       posItems = [];
+      posOrderNota = '';
       renderPosTicket();
       payModal.style.display = 'none';
       if (ticketPane) ticketPane.classList.remove('open');
@@ -346,6 +430,20 @@ export function initPos(onPaid) {
         setTimeout(() => { toast.style.display = 'none'; }, 6000);
       }
       if (onPaid) onPaid();
+    };
+  }
+
+  const orderNotaBtn = document.getElementById('posOrderNotaBtn');
+  if (orderNotaBtn) {
+    orderNotaBtn.onclick = () => {
+      openNotaModal({
+        title: 'Nota de la orden',
+        initialValue: posOrderNota,
+        onSave: (val) => {
+          posOrderNota = val;
+          renderPosTicket();
+        },
+      });
     };
   }
 
