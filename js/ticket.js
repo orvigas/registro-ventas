@@ -7,8 +7,8 @@ let lastPrinterDevice = null;
 async function printViaBluetooth(data) {
   try {
     const [{ default: WebBluetoothReceiptPrinter }, { default: ReceiptPrinterEncoder }] = await Promise.all([
-      import('https://esm.sh/@point-of-sale/webbluetooth-receipt-printer@1'),
-      import('https://esm.sh/@point-of-sale/receipt-printer-encoder@2'),
+      import('https://cdn.jsdelivr.net/npm/@point-of-sale/webbluetooth-receipt-printer@1/+esm'),
+      import('https://cdn.jsdelivr.net/npm/@point-of-sale/receipt-printer-encoder@2/+esm'),
     ]);
 
     if (!receiptPrinter) {
