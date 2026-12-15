@@ -1,6 +1,7 @@
 import { fmtMXN } from './supabase.js';
 
 let lastTicketData = null;
+let btDevice = null;
 let btCharacteristic = null;
 
 function buildEscPosTicket(data) {
@@ -29,31 +30,42 @@ function buildEscPosTicket(data) {
   return new TextEncoder().encode(lines.join(''));
 }
 
-async function printViaBluetooth(data) {
-  if (!navigator.bluetooth) {
-    return window.alert('Web Bluetooth no está disponible en este navegador. Usa Chrome en Android o el botón Imprimir.');
+async function getWritableCharacteristic() {
+  if (!btDevice) {
+    btDevice = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'],
+    });
+    btDevice.addEventListener('gattserverdisconnected', () => { btCharacteristic = null; });
   }
+  if (!btDevice.gatt.connected) {
+    btCharacteristic = null;
+    await btDevice.gatt.connect();
+  }
+  if (btCharacteristic) return btCharacteristic;
+  const services = await btDevice.gatt.getPrimaryServices();
+  for (const svc of services) {
+    const chars = await svc.getCharacteristics();
+    const writable = chars.find((c) => c.properties.writeWithoutResponse || c.properties.write);
+    if (writable) { btCharacteristic = writable; return writable; }
+  }
+  throw new Error('No se encontró característica de escritura ESC/POS.');
+}
+
+async function printViaBluetooth(data) {
   try {
-    if (!btCharacteristic || !btCharacteristic.service.device.gatt.connected) {
-      const device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'],
-      });
-      const server = await device.gatt.connect();
-      const services = await server.getPrimaryServices();
-      for (const svc of services) {
-        const chars = await svc.getCharacteristics();
-        const writable = chars.find((c) => c.properties.write || c.properties.writeWithoutResponse);
-        if (writable) { btCharacteristic = writable; break; }
-      }
-      if (!btCharacteristic) throw new Error('No se encontró característica de escritura ESC/POS.');
-    }
+    const char = await getWritableCharacteristic();
     const bytes = buildEscPosTicket(data);
     for (let i = 0; i < bytes.length; i += 20) {
-      await btCharacteristic.writeValue(bytes.slice(i, i + 20));
+      const chunk = bytes.slice(i, i + 20);
+      if (char.properties.writeWithoutResponse) await char.writeValueWithoutResponse(chunk);
+      else await char.writeValue(chunk);
+      await new Promise((r) => setTimeout(r, 15));
     }
   } catch (err) {
     btCharacteristic = null;
+    if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect();
+    if (err && err.name === 'NotFoundError') return window.print();
     window.alert(`Error Bluetooth: ${err.message}`);
   }
 }
@@ -110,8 +122,12 @@ export function initTicketModal() {
   const modal = document.getElementById('ticketModal');
   const closeBtn = document.getElementById('ticketCloseBtn');
   const printBtn = document.getElementById('ticketPrintBtn');
-  const btBtn = document.getElementById('ticketBtBtn');
   if (closeBtn && modal) closeBtn.onclick = () => { modal.style.display = 'none'; };
-  if (printBtn) printBtn.onclick = () => window.print();
-  if (btBtn) btBtn.onclick = () => { if (lastTicketData) printViaBluetooth(lastTicketData); };
+  if (printBtn) {
+    printBtn.onclick = () => {
+      const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+      if (isMobile && navigator.bluetooth && lastTicketData) return printViaBluetooth(lastTicketData);
+      window.print();
+    };
+  }
 }

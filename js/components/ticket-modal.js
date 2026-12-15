@@ -7,12 +7,11 @@ class TicketModal extends HTMLElement {
             <h2 class="panel-title">Vista Previa de Ticket</h2>
             <div class="header-controls">
               <select id="ticketSize" class="search-box" style="min-width: 110px;" aria-label="Tamaño de papel">
-                <option value="58mm">58 mm</option>
-                <option value="80mm" selected>80 mm</option>
+                <option value="58mm" selected>58 mm</option>
+                <option value="80mm">80 mm</option>
                 <option value="full">Carta / A4</option>
               </select>
               <button type="button" id="ticketPrintBtn" class="btn-primary" style="min-width: 100px;">Imprimir</button>
-              <button type="button" id="ticketBtBtn" class="btn-secondary" title="Imprimir por Bluetooth (ESC/POS)">Bluetooth</button>
               <button type="button" id="ticketCloseBtn" class="btn-secondary">Cerrar</button>
             </div>
           </div>
