@@ -4,10 +4,50 @@ let lastTicketData = null;
 let btDevice = null;
 let btCharacteristic = null;
 
-function buildEscPosTicket(data) {
+async function svgToEscPosRaster(src, size = 160) {
+  try {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = src;
+    });
+    const w = Math.ceil(size / 8) * 8;
+    const h = size;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h);
+    const widthBytes = w / 8;
+    const raster = new Uint8Array(8 + widthBytes * h);
+    raster.set([0x1d, 0x76, 0x30, 0x00, widthBytes & 0xff, (widthBytes >> 8) & 0xff, h & 0xff, (h >> 8) & 0xff]);
+    for (let y = 0; y < h; y++) {
+      for (let xByte = 0; xByte < widthBytes; xByte++) {
+        let byte = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const idx = (y * w + xByte * 8 + bit) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 160 && data[idx + 3] > 128) byte |= (0x80 >> bit);
+        }
+        raster[8 + y * widthBytes + xByte] = byte;
+      }
+    }
+    return raster;
+  } catch (_) {
+    return new Uint8Array(0);
+  }
+}
+
+async function buildEscPosTicket(data) {
   const esc = (arr) => String.fromCharCode(...arr);
   const clean = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const lines = [
+  const logoBytes = await svgToEscPosRaster('assets/icons/logo-lineart.svg', 160);
+  const textBytes = new TextEncoder().encode([
     esc([0x1b, 0x40]),
     esc([0x1b, 0x61, 0x01]),
     'BIRRIERIA EL MUNECO\n',
@@ -27,8 +67,15 @@ function buildEscPosTicket(data) {
     esc([0x1b, 0x61, 0x01]),
     '\nGracias por su preferencia!\n\n\n\n',
     esc([0x1d, 0x56, 0x00]),
-  ];
-  return new TextEncoder().encode(lines.join(''));
+  ].join(''));
+  if (logoBytes.length === 0) return textBytes;
+  const initCenter = new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x01]);
+  const out = new Uint8Array(initCenter.length + logoBytes.length + 1 + textBytes.length);
+  out.set(initCenter, 0);
+  out.set(logoBytes, initCenter.length);
+  out[initCenter.length + logoBytes.length] = 0x0a;
+  out.set(textBytes, initCenter.length + logoBytes.length + 1);
+  return out;
 }
 
 async function getWritableCharacteristic() {
@@ -56,7 +103,7 @@ async function getWritableCharacteristic() {
 async function printViaBluetooth(data) {
   try {
     const char = await getWritableCharacteristic();
-    const bytes = buildEscPosTicket(data);
+    const bytes = await buildEscPosTicket(data);
     for (let i = 0; i < bytes.length; i += 20) {
       const chunk = bytes.slice(i, i + 20);
       if (char.properties.writeWithoutResponse) await char.writeValueWithoutResponse(chunk);
