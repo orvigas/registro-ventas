@@ -47,3 +47,33 @@ test('Toast M3, buscador rapido y resumen P&L en Reportes funcionan sin errores'
   expect(visibleRows).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('POS oculta ventaFormSection y permite agregar notas por orden y producto con #posNotaModal', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('/');
+  await page.fill('#loginEmail', 'orvigas@gmail.com');
+  await page.fill('#loginPassword', 'Muneco#2026!AdminOV');
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator('#appMain')).toBeVisible({ timeout: 10000 });
+
+  await expect(page.locator('#ventaFormSection')).toBeHidden();
+
+  await page.locator('#posProductGrid .pos-prod-card').first().click();
+  await expect(page.locator('#posTicketItems .pos-ticket-row')).toHaveCount(1);
+
+  await page.click('#posOrderNotaBtn');
+  await expect(page.locator('#posNotaModal')).toBeVisible();
+  await page.locator('#posNotaModal .pos-nota-chip[data-nota="Sin cebolla"]').click();
+  await page.click('#posNotaSaveBtn');
+  await expect(page.locator('#posNotaModal')).toBeHidden();
+  await expect(page.locator('#posOrderNotaBtn')).toHaveClass(/has-nota/);
+
+  await page.locator('#posTicketItems .btn-nota').first().click();
+  await expect(page.locator('#posNotaModal')).toBeVisible();
+  await page.locator('#posNotaModal .pos-nota-chip[data-nota="Bien dorada"]').click();
+  await page.click('#posNotaSaveBtn');
+  await expect(page.locator('#posTicketItems .pos-ticket-note').first()).toHaveText('Bien dorada');
+
+  expect(errors).toEqual([]);
+});
