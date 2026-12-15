@@ -206,7 +206,8 @@ tabs.forEach((tab) => {
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     const bc = document.getElementById('breadcrumbCurrent');
-    if (bc) bc.textContent = tab.textContent.trim();
+    const labelEl = tab.querySelector('span:last-child');
+    if (bc) bc.textContent = (labelEl ? labelEl.textContent : tab.textContent).trim();
     const isDia = tab.dataset.view === 'ventas-dia';
     const isConfig = tab.dataset.file === 'datos/mesas.csv';
     const isLogs = tab.dataset.file === 'datos/audit_logs.csv';
