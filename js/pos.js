@@ -168,9 +168,10 @@ export function renderPosTicket() {
       if (it.unidades > 1) it.unidades -= 1;
       else posItems.splice(idx, 1);
       renderPosTicket();
+      renderPosCatalog(posCat);
     };
-    bMas.onclick = () => { it.unidades += 1; renderPosTicket(); };
-    bDel.onclick = () => { posItems.splice(idx, 1); renderPosTicket(); };
+    bMas.onclick = () => { it.unidades += 1; renderPosTicket(); renderPosCatalog(posCat); };
+    bDel.onclick = () => { posItems.splice(idx, 1); renderPosTicket(); renderPosCatalog(posCat); };
     list.appendChild(row);
   });
 }

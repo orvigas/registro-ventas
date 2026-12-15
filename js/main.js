@@ -380,19 +380,7 @@ if (loginForm) {
         return;
       }
       if (loginMsg) loginMsg.textContent = '';
-      await function startHeaderClock() {
-  const el = document.getElementById('headerClock');
-  if (!el) return;
-  const update = () => {
-    const now = new Date();
-    el.textContent = now.toLocaleTimeString('es-MX', { hour12: false });
-  };
-  update();
-  setInterval(update, 1000);
-}
-
-startHeaderClock();
-initSession();
+      await initSession();
     } catch (err) {
       if (loginMsg) { loginMsg.textContent = `Error: ${err.message}`; loginMsg.className = 'form-msg error'; }
     }
@@ -402,19 +390,7 @@ initSession();
 if (logoutBtn) {
   logoutBtn.addEventListener('click', async () => {
     await sb.auth.signOut();
-    function startHeaderClock() {
-  const el = document.getElementById('headerClock');
-  if (!el) return;
-  const update = () => {
-    const now = new Date();
-    el.textContent = now.toLocaleTimeString('es-MX', { hour12: false });
-  };
-  update();
-  setInterval(update, 1000);
-}
-
-startHeaderClock();
-initSession();
+    initSession();
   });
 }
 
