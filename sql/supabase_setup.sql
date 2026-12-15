@@ -1,7 +1,18 @@
 -- Esquema Normalizado en 3FN para Birriería El Muñeco (Supabase / Postgres)
 -- Ejecuta este script completo en el SQL Editor de Supabase.
 
--- 0. Limpieza para regenerar desde cero sin conflictos
+-- 0. Limpieza total para regenerar desde cero sin conflictos (equivalente a DROP DATABASE en Supabase)
+drop table if exists public.audit_logs cascade;
+drop table if exists public.gastos_turno cascade;
+drop table if exists public.turnos_caja cascade;
+drop table if exists public.comanda_items cascade;
+drop table if exists public.comandas cascade;
+drop table if exists public.estados_comanda cascade;
+drop table if exists public.mesas cascade;
+drop table if exists public.recetas_ingredientes cascade;
+drop table if exists public.promocion_items cascade;
+drop table if exists public.configuracion cascade;
+drop table if exists public.perfiles_usuarios cascade;
 drop table if exists public.ventas_turno cascade;
 drop table if exists public.mermas cascade;
 drop table if exists public.gastos_operativos cascade;
