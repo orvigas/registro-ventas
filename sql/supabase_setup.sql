@@ -491,11 +491,9 @@ NOTIFY pgrst, 'reload schema';
 -- ============================================================================
 -- 12. PRODUCTO ADICIONAL: QUESO EXTRA ($5.00 MXN)
 -- ============================================================================
-INSERT INTO catalogo_productos (turno_id, categoria_id, nombre, precio_mxn)
-SELECT 1, (SELECT id FROM public.categorias WHERE nombre = 'Alimentos' LIMIT 1), 'Queso extra', 5.00
-WHERE NOT EXISTS (
-  SELECT 1 FROM catalogo_productos WHERE nombre = 'Queso extra' AND turno_id = 1
-);
+INSERT INTO public.catalogo_productos (turno_id, categoria_id, nombre, precio_mxn)
+VALUES (1, 1, 'Queso extra', 5.00)
+ON CONFLICT DO NOTHING;
 
 -- ============================================================================
 -- 13. NORMALIZACIÓN 4NF/5NF E INTEGRIDAD REFERENCIAL
