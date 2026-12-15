@@ -5,6 +5,21 @@ import { startTrace } from './logger.js';
 
 let activeTurnoCaja = null;
 let lastLockedForOp = null;
+let lastTurnoOpenState = null;
+
+const VENTAS_ACCORDION_IDS = ['cajaTurnoSection', 'posWorkspace', 'comandasSection', 'dataTableSection'];
+
+export function setActiveVentasAccordion(sectionId) {
+  if (typeof document === 'undefined') return;
+  VENTAS_ACCORDION_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isOpen = id === sectionId;
+    el.classList.toggle('acc-collapsed', !isOpen);
+    const toggle = el.querySelector('.acc-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+}
 
 export function getActiveTurnoCaja() {
   return activeTurnoCaja;
@@ -101,6 +116,12 @@ export async function refreshTurnoCaja() {
     if (activeTurnoCaja) sessionStorage.setItem('adminActiveTurnoId', String(activeTurnoCaja.id));
   } else {
     activeTurnoCaja = openList.length > 0 ? openList[0] : null;
+  }
+
+  const isTurnoOpen = Boolean(activeTurnoCaja);
+  if (lastTurnoOpenState !== isTurnoOpen) {
+    lastTurnoOpenState = isTurnoOpen;
+    setActiveVentasAccordion(isTurnoOpen ? 'posWorkspace' : 'cajaTurnoSection');
   }
 
   const btnSoltar = document.getElementById('btnSoltarCaja');
@@ -213,6 +234,12 @@ export function initCajaHandlers(onChanged) {
       await loadGastosTurno(activeTurnoCaja.id);
       if (onChanged) onChanged();
     };
+  }
+
+  const isTurnoOpen = Boolean(activeTurnoCaja);
+  if (lastTurnoOpenState !== isTurnoOpen) {
+    lastTurnoOpenState = isTurnoOpen;
+    setActiveVentasAccordion(isTurnoOpen ? 'posWorkspace' : 'cajaTurnoSection');
   }
 
   const btnSoltar = document.getElementById('btnSoltarCaja');

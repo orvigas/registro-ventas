@@ -77,3 +77,31 @@ test('POS oculta ventaFormSection y permite agregar notas por orden y producto c
 
   expect(errors).toEqual([]);
 });
+
+test('Acordeon exclusivo en Ventas del Dia y restauracion de dataTableSection en otras pestanas', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('/');
+  await page.fill('#loginEmail', 'orvigas@gmail.com');
+  await page.fill('#loginPassword', 'Muneco#2026!AdminOV');
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator('#appMain')).toBeVisible({ timeout: 10000 });
+
+  await page.click('#comandasSection .acc-toggle');
+  await expect(page.locator('#comandasSection')).not.toHaveClass(/acc-collapsed/);
+  await expect(page.locator('#cajaTurnoSection')).toHaveClass(/acc-collapsed/);
+  await expect(page.locator('#posWorkspace')).toHaveClass(/acc-collapsed/);
+  await expect(page.locator('#dataTableSection')).toHaveClass(/acc-collapsed/);
+
+  await page.click('#dataTableSection .acc-toggle');
+  await expect(page.locator('#dataTableSection')).not.toHaveClass(/acc-collapsed/);
+  await expect(page.locator('#comandasSection')).toHaveClass(/acc-collapsed/);
+
+  await page.click('#posWorkspace .acc-toggle');
+  await expect(page.locator('#posWorkspace')).not.toHaveClass(/acc-collapsed/);
+  await expect(page.locator('#dataTableSection')).toHaveClass(/acc-collapsed/);
+
+  await page.click('.tab[data-file="datos/ventas_turno.csv"]');
+  await expect(page.locator('#dataTableSection')).not.toHaveClass(/acc-collapsed/);
+  expect(errors).toEqual([]);
+});

@@ -4,7 +4,7 @@ import { renderProductosSelect, loadCatalogo, loadMesasSelect, loadVentasDiaView
 import { loadComandasAbiertas } from './comandas.js';
 import { initPos, renderPosMesas } from './pos.js';
 import { loadConfigForm, loadMesasDropdown, initMesasUnified } from './config.js';
-import { refreshTurnoCaja, initCajaHandlers } from './caja.js';
+import { refreshTurnoCaja, initCajaHandlers, setActiveVentasAccordion } from './caja.js';
 import { loadAuditLogs, initLogsHandlers } from './logs.js';
 import { initUsersAdmin, loadUsersDropdown } from './users-admin.js';
 
@@ -256,8 +256,10 @@ tabs.forEach((tab) => {
     }
     const posWorkspace = document.getElementById('posWorkspace');
     const cajaTurnoSection = document.getElementById('cajaTurnoSection');
+    const dataTableSection = document.getElementById('dataTableSection');
     if (cajaTurnoSection) cajaTurnoSection.style.display = isDia ? 'block' : 'none';
     if (isDia) refreshTurnoCaja();
+    else if (dataTableSection) dataTableSection.classList.remove('acc-collapsed');
     const comandasSection = document.getElementById('comandasSection');
     if (posWorkspace) posWorkspace.style.display = isDia ? 'grid' : 'none';
     if (comandasSection) comandasSection.style.display = isDia ? 'block' : 'none';
@@ -388,6 +390,11 @@ async function initSession() {
   initLogsHandlers();
   initUsersAdmin(() => loadCSV('datos/perfiles_usuarios.csv'));
   initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
+  document.querySelectorAll('.acc-toggle[data-acc-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setActiveVentasAccordion(btn.dataset.accTarget);
+    });
+  });
   renderProductosSelect();
   loadCatalogo();
   updateKPIs();

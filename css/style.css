@@ -1650,3 +1650,51 @@ tr:hover td {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- Acordeón exclusivo en Ventas del Día --- */
+.acc-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem;
+  border: none;
+  background: var(--surface, #fff);
+  color: var(--on-surface, #181c1a);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: background-color 0.15s ease;
+}
+
+.acc-toggle:hover {
+  background: var(--surface-variant, #f4f1ea);
+}
+
+.acc-toggle .acc-icon {
+  transition: transform 0.2s ease;
+}
+
+.acc-collapsed .acc-toggle .acc-icon {
+  transform: rotate(-90deg);
+}
+
+.acc-collapsed > :not(.acc-toggle) {
+  display: none !important;
+}
+
+#posWorkspace .acc-toggle {
+  grid-column: 1 / -1;
+}
+
+#posWorkspace.acc-collapsed {
+  height: auto;
+  overflow: visible;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e5e0d8);
+  border-radius: 12px;
+}

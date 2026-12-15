@@ -159,6 +159,10 @@
     </section>
 
     <section id="cajaTurnoSection" class="panel caja-bar" style="display: none;" aria-label="Control de turno y caja">
+      <button type="button" class="acc-toggle" data-acc-target="cajaTurnoSection" aria-expanded="true">
+        <span>Control de Turno y Caja</span>
+        <span class="material-symbols-outlined acc-icon" aria-hidden="true">expand_more</span>
+      </button>
       <div id="cajaOpenBox" class="caja-row" style="display: none; align-items: flex-end;">
         <label class="caja-field">Turnos abiertos
           <select id="cajaSelect" class="search-box" style="min-width: 210px;" aria-label="Turnos abiertos">
@@ -220,6 +224,10 @@
     </section>
 
     <section id="posWorkspace" class="pos-workspace" style="display: none;" aria-label="Punto de Venta">
+      <button type="button" class="acc-toggle" data-acc-target="posWorkspace" aria-expanded="true">
+        <span>Punto de Venta (POS)</span>
+        <span class="material-symbols-outlined acc-icon" aria-hidden="true">expand_more</span>
+      </button>
       <div class="pos-catalog">
         <div class="pos-cat-bar">
           <button type="button" class="tab pos-cat-btn active" data-cat="Alimentos">Alimentos</button>
@@ -268,9 +276,10 @@
     <div id="posToast" class="pos-toast" style="display: none;" role="status"></div>
 
     <section class="panel form-panel" id="comandasSection" style="display: none;" aria-label="Cuentas abiertas">
-      <div class="panel-header">
-        <h2 class="panel-title">Cuentas Abiertas (Mesas y Para Llevar)</h2>
-      </div>
+      <button type="button" class="acc-toggle" data-acc-target="comandasSection" aria-expanded="true">
+        <span>Cuentas Abiertas (Mesas y Para Llevar)</span>
+        <span class="material-symbols-outlined acc-icon" aria-hidden="true">expand_more</span>
+      </button>
       <div id="comandasList" class="comandas-grid">
         <p class="muted-empty">No hay cuentas abiertas en este momento.</p>
       </div>
@@ -503,7 +512,11 @@
       <div id="myPassMsg" class="form-msg" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="panel">
+    <section id="dataTableSection" class="panel">
+      <button type="button" class="acc-toggle" data-acc-target="dataTableSection" aria-expanded="true">
+        <span>Historial y Registros</span>
+        <span class="material-symbols-outlined acc-icon" aria-hidden="true">expand_more</span>
+      </button>
       <div class="panel-header">
         <div class="header-controls">
           <input type="date" id="diaFiltro" class="search-box" style="display: none; min-width: 150px;" aria-label="Filtrar por fecha">
