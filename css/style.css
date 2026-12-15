@@ -225,8 +225,19 @@ main.container {
   background: var(--surface);
 }
 
-select.search-box {
+select.search-box,
+select {
   padding-right: 2rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.caja-field {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .status-msg {
@@ -1227,7 +1238,7 @@ tr:hover td {
   flex-wrap: wrap;
 }
 
-.pos-locked {
+.pos-locked > *:not(.acc-toggle) {
   opacity: 0.45;
   pointer-events: none;
   user-select: none;

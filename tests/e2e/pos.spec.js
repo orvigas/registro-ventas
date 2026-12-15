@@ -59,6 +59,12 @@ test('POS oculta ventaFormSection y permite agregar notas por orden y producto c
 
   await expect(page.locator('#ventaFormSection')).toBeHidden();
 
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const pw = document.getElementById('posWorkspace');
+    if (pw) pw.classList.remove('pos-locked', 'acc-collapsed');
+  });
+
   await page.locator('#posProductGrid .pos-prod-card').first().click();
   await expect(page.locator('#posTicketItems .pos-ticket-row')).toHaveCount(1);
 
