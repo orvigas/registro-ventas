@@ -12,6 +12,7 @@ const FALLBACK_CATALOGO = [
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Orden de Quesabirrias (2 pzas + consome)', precio_mxn: 90 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Quesabirria (pieza)', precio_mxn: 45 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Taco de birria (pieza)', precio_mxn: 30 },
+  { turno: 'Fin de semana (8:00-15:00)', categoria: 'Alimentos', nombre: 'Queso extra', precio_mxn: 5 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Bebidas', nombre: 'Agua de sabor 1 Litro', precio_mxn: 45 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Bebidas', nombre: 'Agua de sabor 1/2 Litro', precio_mxn: 25 },
   { turno: 'Fin de semana (8:00-15:00)', categoria: 'Bebidas', nombre: 'Agua natural 1/5 Litro', precio_mxn: 15 },
