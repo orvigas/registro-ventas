@@ -483,3 +483,35 @@ SELECT 1, 'Alimentos', 'Queso extra', 5.00
 WHERE NOT EXISTS (
   SELECT 1 FROM catalogo_productos WHERE nombre = 'Queso extra' AND turno_id = 1
 );
+
+-- ============================================================================
+-- 13. NORMALIZACIÓN 4NF/5NF E INTEGRIDAD REFERENCIAL
+-- ============================================================================
+-- FK explícita para que PostgREST pueda resolver comanda_items -> catalogo_productos
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_comanda_items_producto'
+  ) THEN
+    ALTER TABLE public.comanda_items
+      ADD CONSTRAINT fk_comanda_items_producto
+      FOREIGN KEY (producto_id) REFERENCES public.catalogo_productos(id)
+      ON DELETE SET NULL;
+  END IF;
+END $$;
+
+-- Tabla puente 4NF/5NF para desglose de combos/promociones sin dependencias multivaluadas
+CREATE TABLE IF NOT EXISTS public.promocion_items (
+  promocion_id BIGINT NOT NULL REFERENCES public.promociones(id) ON DELETE CASCADE,
+  producto_id BIGINT NOT NULL REFERENCES public.catalogo_productos(id) ON DELETE CASCADE,
+  cantidad INT NOT NULL DEFAULT 1 CHECK (cantidad > 0),
+  PRIMARY KEY (promocion_id, producto_id)
+);
+
+ALTER TABLE public.promocion_items ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "promocion_items_read_all" ON public.promocion_items;
+CREATE POLICY "promocion_items_read_all" ON public.promocion_items
+  FOR SELECT TO authenticated USING (true);
+
+NOTIFY pgrst, 'reload schema';
