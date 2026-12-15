@@ -78,7 +78,8 @@ export async function refreshTurnoCaja() {
     openList.forEach((t) => {
       const opt = document.createElement('option');
       opt.value = String(t.id);
-      opt.textContent = `Turno #${t.id} — ${t.turnos ? t.turnos.nombre : 'Turno'} (${fmtMXN(t.fondo_inicial_mxn)})${t.bloqueado_por_admin ? ' [En revisión]' : ''}`;
+      const tLabel = t.turno_id === 2 ? 'Martes a Viernes' : 'Fin de semana (8:00-15:00)';
+      opt.textContent = `Turno #${t.id} — ${tLabel} (${fmtMXN(t.fondo_inicial_mxn)})${t.bloqueado_por_admin ? ' [En revisión]' : ''}`;
       cajaSel.appendChild(opt);
     });
     if (prevVal && openList.some((t) => String(t.id) === prevVal)) {
@@ -136,7 +137,7 @@ export async function refreshTurnoCaja() {
     }
     lastLockedForOp = lockedForOp;
 
-    const tName = activeTurnoCaja.turnos ? activeTurnoCaja.turnos.nombre : 'Fin de semana (8:00-15:00)';
+    const tName = activeTurnoCaja.turno_id === 2 ? 'Martes a Viernes' : 'Fin de semana (8:00-15:00)';
     setPosTurno(tName);
     if (statusEl) {
       statusEl.textContent = lockedForOp
