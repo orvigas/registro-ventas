@@ -21,9 +21,12 @@
         <h1>Birriería El Muñeco</h1>
         <p class="subtitle">Control Financiero, Costeo y Promociones</p>
       </div>
-      <div id="userBar" class="user-bar" style="display: none;">
-        <span class="badge" id="userBadge">—</span>
-        <button type="button" id="logoutBtn" class="btn-secondary btn-logout">Cerrar sesión</button>
+      <div class="topbar-actions">
+        <span id="headerClock" class="header-clock" aria-label="Reloj en vivo">--:--:--</span>
+        <div id="userBar" class="user-bar" style="display: none;">
+          <span class="badge" id="userBadge">—</span>
+          <button type="button" id="logoutBtn" class="btn-secondary btn-logout">Cerrar sesión</button>
+        </div>
       </div>
     </div>
     <div id="headerNavWrap" class="container header-nav-wrap" style="display: none;">
@@ -70,22 +73,34 @@
 
     <section class="kpis" aria-label="Indicadores clave">
       <article class="kpi-card">
-        <span class="kpi-label">Gastos Fijos / Sem</span>
+        <div class="kpi-head">
+          <span class="kpi-label">Gastos Fijos / Sem</span>
+          <span class="kpi-icon-wrap tone-amber" aria-hidden="true"><span class="material-symbols-outlined">payments</span></span>
+        </div>
         <strong class="kpi-value" id="kpiFijos">—</strong>
         <span class="kpi-note" id="kpiFijosNote">Calculando...</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Punto de Equilibrio</span>
+        <div class="kpi-head">
+          <span class="kpi-label">Punto de Equilibrio</span>
+          <span class="kpi-icon-wrap tone-blue" aria-hidden="true"><span class="material-symbols-outlined">balance</span></span>
+        </div>
         <strong class="kpi-value" id="kpiPE">—</strong>
         <span class="kpi-note">Venta semanal mínima</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Carne Cocida Real</span>
+        <div class="kpi-head">
+          <span class="kpi-label">Carne Cocida Real</span>
+          <span class="kpi-icon-wrap tone-red" aria-hidden="true"><span class="material-symbols-outlined">restaurant</span></span>
+        </div>
         <strong class="kpi-value" id="kpiCarne">—</strong>
         <span class="kpi-note" id="kpiCarneNote">Calculando...</span>
       </article>
       <article class="kpi-card highlight">
-        <span class="kpi-label">Meta Sueldo Dueño</span>
+        <div class="kpi-head">
+          <span class="kpi-label">Meta Sueldo Dueño</span>
+          <span class="kpi-icon-wrap tone-green" aria-hidden="true"><span class="material-symbols-outlined">savings</span></span>
+        </div>
         <strong class="kpi-value">$1,500.00</strong>
         <span class="kpi-note">Semanal ($6,500/mes)</span>
       </article>
@@ -191,6 +206,10 @@
           <button type="button" class="tab pos-cat-btn" data-cat="Bebidas">Bebidas</button>
           <button type="button" class="tab pos-cat-btn" data-cat="Promociones">Promociones</button>
         </div>
+        <div class="pos-search-wrap">
+          <span class="material-symbols-outlined pos-search-icon" aria-hidden="true">search</span>
+          <input type="search" id="posSearchInput" class="pos-search-input" placeholder="Buscar producto..." aria-label="Buscar producto en POS">
+        </div>
         <div id="posProductGrid" class="pos-prod-grid"></div>
       </div>
 
@@ -204,6 +223,16 @@
         </div>
         <div id="posTicketItems" class="pos-ticket-items"></div>
         <div class="pos-ticket-foot">
+          <div class="pos-pay-grid" role="group" aria-label="Método de pago">
+            <button type="button" class="pos-pay-card pay-met-btn active" data-metodo="Efectivo">
+              <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+              <span>Efectivo</span>
+            </button>
+            <button type="button" class="pos-pay-card pay-met-btn" data-metodo="Transferencia">
+              <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
+              <span>Transferencia</span>
+            </button>
+          </div>
           <button type="button" id="posGuardarBtn" class="btn-secondary" style="width: 100%; min-height: 44px; margin-bottom: 0.5rem;" disabled>GUARDAR EN CUENTA</button>
           <button type="button" id="posCobrarBtn" class="btn-cobrar" disabled>COBRAR $0.00</button>
         </div>

@@ -7,6 +7,7 @@ let posItems = [];
 let posTipo = 'Comer Aquí';
 let posTurno = 'Fin de semana (8:00-15:00)';
 let posCat = 'Alimentos';
+let posSearch = '';
 let posMetodo = 'Efectivo';
 let posMesa = { id: 2, nombre: 'Mesa 1' };
 
@@ -59,31 +60,72 @@ export function renderPosCatalog(cat = posCat) {
   posCat = cat;
   const grid = document.getElementById('posProductGrid');
   if (!grid) return;
-  const prods = getCatalogoProductos().filter((p) => p.turno === posTurno && p.categoria === posCat);
+  const q = posSearch.trim().toLowerCase();
+  const prods = getCatalogoProductos().filter((p) => {
+    if (p.turno !== posTurno) return false;
+    if (q) return p.nombre.toLowerCase().includes(q);
+    return p.categoria === posCat;
+  });
 
   grid.innerHTML = '';
   prods.forEach((p) => {
     const icon = posCat === 'Bebidas' ? 'local_drink' : posCat === 'Promociones' ? 'celebration' : 'lunch_dining';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'pos-prod-card';
-    btn.innerHTML = `
+    const existing = posItems.find((i) => i.producto === p.nombre);
+    const qty = existing ? existing.unidades : 0;
+
+    const card = document.createElement('div');
+    card.className = `pos-prod-card${qty > 0 ? ' in-cart' : ''}`;
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.innerHTML = `
       <div class="pos-prod-head">
         <span class="pos-prod-name">${p.nombre}</span>
         <span class="material-symbols-outlined pos-prod-icon" aria-hidden="true">${icon}</span>
       </div>
       <div class="pos-prod-foot">
-        <span class="pos-prod-cat">${p.categoria}</span>
         <strong class="pos-prod-price">${fmtMXN(p.precio_mxn)}</strong>
+        <div class="pos-prod-qty" aria-label="Cantidad en orden">
+          <button type="button" class="btn-prod-qty btn-prod-minus" aria-label="Restar ${p.nombre}" ${qty === 0 ? 'disabled' : ''}>−</button>
+          <span class="pos-prod-qty-val">${qty}</span>
+          <button type="button" class="btn-prod-qty btn-prod-plus" aria-label="Sumar ${p.nombre}">+</button>
+        </div>
       </div>
     `;
-    btn.onclick = () => {
-      const existing = posItems.find((i) => i.producto === p.nombre);
-      if (existing) existing.unidades += 1;
+
+    const addOne = () => {
+      const item = posItems.find((i) => i.producto === p.nombre);
+      if (item) item.unidades += 1;
       else posItems.push({ producto_id: p.id || null, producto: p.nombre, unidades: 1, precio: Number(p.precio_mxn) });
       renderPosTicket();
+      renderPosCatalog(posCat);
     };
-    grid.appendChild(btn);
+
+    const removeOne = () => {
+      const idx = posItems.findIndex((i) => i.producto === p.nombre);
+      if (idx === -1) return;
+      posItems[idx].unidades -= 1;
+      if (posItems[idx].unidades <= 0) posItems.splice(idx, 1);
+      renderPosTicket();
+      renderPosCatalog(posCat);
+    };
+
+    card.onclick = addOne;
+    card.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        addOne();
+      }
+    };
+    card.querySelector('.btn-prod-minus').onclick = (e) => {
+      e.stopPropagation();
+      removeOne();
+    };
+    card.querySelector('.btn-prod-plus').onclick = (e) => {
+      e.stopPropagation();
+      addOne();
+    };
+
+    grid.appendChild(card);
   });
 }
 
@@ -237,11 +279,20 @@ export function initPos(onPaid) {
   const ticketPane = document.getElementById('posTicketPane');
   if (mobBtn && ticketPane) mobBtn.onclick = () => ticketPane.classList.toggle('open');
 
+  const searchEl = document.getElementById('posSearchInput');
+  if (searchEl) {
+    searchEl.oninput = () => {
+      posSearch = searchEl.value || '';
+      renderPosCatalog(posCat);
+    };
+  }
+
   document.querySelectorAll('.pay-met-btn').forEach((btn) => {
     btn.onclick = () => {
-      document.querySelectorAll('.pay-met-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
       posMetodo = btn.dataset.metodo;
+      document.querySelectorAll('.pay-met-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.metodo === posMetodo);
+      });
     };
   });
 

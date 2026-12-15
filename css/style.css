@@ -1398,3 +1398,142 @@ tr:hover td {
   padding: 0.5rem 0.6rem;
   vertical-align: middle;
 }
+
+/* ===== DreamsPOS + M3 Enhancements ===== */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.header-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* KPI Tonal Icon Containers */
+.kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.kpi-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.kpi-icon-wrap .material-symbols-outlined {
+  font-size: 20px;
+}
+.kpi-icon-wrap.tone-amber { background: #fef3c7; color: #b45309; }
+.kpi-icon-wrap.tone-blue  { background: #dbeafe; color: #1d4ed8; }
+.kpi-icon-wrap.tone-red   { background: #fee2e2; color: #b91c1c; }
+.kpi-icon-wrap.tone-green { background: #dcfce7; color: #15803d; }
+
+/* POS Search Input */
+.pos-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.pos-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--muted, #6b7280);
+  pointer-events: none;
+  font-size: 20px;
+}
+.pos-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem 0.5rem 2.5rem;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  font-size: 0.95rem;
+  color: var(--text, #111827);
+  box-sizing: border-box;
+}
+.pos-search-input:focus {
+  outline: 2px solid var(--primary, #991b1b);
+  outline-offset: 1px;
+}
+
+/* POS Product Card Inline Qty */
+.pos-prod-card.in-cart {
+  border-color: var(--primary, #991b1b);
+  box-shadow: 0 0 0 1px var(--primary, #991b1b);
+}
+.pos-prod-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.btn-prod-qty {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #d1d5db);
+  background: var(--surface-alt, #f9fafb);
+  color: var(--text, #111827);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-prod-qty:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.pos-prod-qty-val {
+  min-width: 1.25rem;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+/* POS Visual Payment Method Grid */
+.pos-pay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.pos-pay-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, #d1d5db);
+  background: var(--surface, #fff);
+  color: var(--text, #111827);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.pos-pay-card.active {
+  background: #fef2f2;
+  border-color: var(--primary, #991b1b);
+  color: var(--primary, #991b1b);
+}
