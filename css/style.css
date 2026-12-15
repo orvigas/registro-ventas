@@ -724,7 +724,7 @@ tr:hover td {
 .t-foot { margin-top: 10px; font-size: 11px; }
 
 @media print {
-  body > *:not(#ticketModal) { display: none !important; }
+  body > *:not(ticket-modal):not(#ticketModal) { display: none !important; }
   .no-print { display: none !important; }
   .ticket-modal { position: static; background: none; padding: 0; }
   .ticket-dialog { box-shadow: none; max-width: none; }
