@@ -234,7 +234,9 @@ create table if not exists public.perfiles_usuarios (
   id uuid primary key references auth.users(id) on delete cascade,
   nombre text not null,
   email text not null unique,
-  rol text not null check (rol in ('administrador', 'operador'))
+  rol text not null check (rol in ('administrador', 'operador')),
+  pin_admin varchar(6),
+  activo boolean not null default true
 );
 
 alter table public.perfiles_usuarios enable row level security;
