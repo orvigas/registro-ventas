@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="Diagrama de flujo de cobro, cuentas abiertas y respaldo offline">
+  <defs>
+    <style>
+      .bg { fill: #FAF8F5; }
+      .box { fill: #FFFFFF; stroke: #DFDBD4; stroke-width: 1.5; }
+      .box-accent { fill: #FDF2EF; stroke: #9E2A16; stroke-width: 1.5; }
+      .box-ok { fill: #EEF7F0; stroke: #146C2E; stroke-width: 1.5; }
+      .box-warn { fill: #FFF8E1; stroke: #B26A00; stroke-width: 1.5; }
+      .heading { fill: #5A1408; font-family: Roboto, Arial, sans-serif; font-size: 15px; font-weight: 700; }
+      .t { fill: #181C1A; font-family: Roboto, Arial, sans-serif; font-size: 13px; font-weight: 700; text-anchor: middle; }
+      .s { fill: #525754; font-family: Roboto, Arial, sans-serif; font-size: 11px; text-anchor: middle; }
+      .lbl { fill: #9E2A16; font-family: Roboto, Arial, sans-serif; font-size: 11px; font-weight: 700; }
+      .lbl-ok { fill: #146C2E; font-family: Roboto, Arial, sans-serif; font-size: 11px; font-weight: 700; }
+      .lbl-warn { fill: #B26A00; font-family: Roboto, Arial, sans-serif; font-size: 11px; font-weight: 700; }
+      .arr { stroke: #525754; stroke-width: 1.8; fill: none; marker-end: url(#ah); }
+      .arr-ok { stroke: #146C2E; stroke-width: 1.8; fill: none; marker-end: url(#ah-ok); }
+      .arr-warn { stroke: #B26A00; stroke-width: 1.8; fill: none; marker-end: url(#ah-warn); }
+    </style>
+    <marker id="ah" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#525754"/>
+    </marker>
+    <marker id="ah-ok" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#146C2E"/>
+    </marker>
+    <marker id="ah-warn" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#B26A00"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="360" rx="16" class="bg"/>
+  <text x="24" y="32" class="heading">Flujo de Orden, Cobro y Respaldo Offline</text>
+
+  <!-- Node 1: Armar orden -->
+  <rect x="24" y="130" width="170" height="92" rx="12" class="box"/>
+  <text x="109" y="158" class="t">1. Armar Orden</text>
+  <text x="109" y="177" class="s">Comer Aquí (Mesa 1..5)</text>
+  <text x="109" y="193" class="s">o Para Llevar + Notas</text>
+  <text x="109" y="209" class="s">Agregar productos</text>
+
+  <!-- Branch up: Guardar en cuenta -->
+  <path d="M 194 155 L 250 96 L 285 96" class="arr"/>
+  <text x="196" y="88" class="lbl">Paga después</text>
+
+  <rect x="288" y="54" width="210" height="84" rx="12" class="box"/>
+  <text x="393" y="80" class="t">GUARDAR EN CUENTA</text>
+  <text x="393" y="98" class="s">Pasa a Cuentas Abiertas</text>
+  <text x="393" y="114" class="s">(Requiere internet activo)</text>
+  <text x="393" y="129" class="s">Estados: Abierta → En cocina</text>
+
+  <line x1="498" y1="96" x2="548" y2="96" class="arr"/>
+  <rect x="550" y="54" width="180" height="84" rx="12" class="box"/>
+  <text x="640" y="80" class="t">Cobrar Cuenta</text>
+  <text x="640" y="98" class="s">Botón verde en tarjeta</text>
+  <text x="640" y="114" class="s">Inicia en Efectivo (puedes</text>
+  <text x="640" y="129" class="s">cambiar a Tarjeta / Transf.)</text>
+
+  <!-- Merge to PayModal -->
+  <path d="M 194 195 L 285 215" class="arr"/>
+  <text x="204" y="226" class="lbl">Paga ahora</text>
+  <path d="M 640 138 L 640 155 L 393 155 L 393 170" class="arr"/>
+
+  <!-- Node 2: PayModal -->
+  <rect x="288" y="172" width="210" height="92" rx="12" class="box-accent"/>
+  <text x="393" y="198" class="t">2. Modal de Cobro</text>
+  <text x="393" y="216" class="s">COBRAR $XX.XX</text>
+  <text x="393" y="232" class="s">Efectivo / Tarjeta / Transf.</text>
+  <text x="393" y="248" class="s">Teclado numérico y Cambio</text>
+
+  <!-- Internet check -->
+  <line x1="498" y1="218" x2="554" y2="218" class="arr-ok"/>
+  <text x="525" y="198" class="lbl-ok" text-anchor="middle">Con</text>
+  <text x="525" y="210" class="lbl-ok" text-anchor="middle">señal</text>
+
+  <!-- Online OK -->
+  <rect x="556" y="176" width="180" height="84" rx="12" class="box-ok"/>
+  <text x="646" y="202" class="t">Venta Registrada</text>
+  <text x="646" y="220" class="s">Se guarda en Supabase</text>
+  <text x="646" y="236" class="s">Actualiza Arqueo en vivo</text>
+  <text x="646" y="251" class="s">Folio V-XXX generado</text>
+
+  <!-- Ticket -->
+  <line x1="736" y1="218" x2="775" y2="218" class="arr-ok"/>
+  <rect x="777" y="176" width="160" height="84" rx="12" class="box"/>
+  <text x="857" y="202" class="t">3. Ticket 58 mm</text>
+  <text x="857" y="220" class="s">Botón Imprimir Ticket</text>
+  <text x="857" y="236" class="s">Bluetooth / USB / Sistema</text>
+  <text x="857" y="251" class="s">(iOS usa Sistema)</text>
+
+  <!-- Offline branch -->
+  <path d="M 393 264 L 393 305 L 554 305" class="arr-warn"/>
+  <text x="473" y="296" class="lbl-warn" text-anchor="middle">Sin internet</text>
+  <text x="473" y="321" class="lbl-warn" text-anchor="middle">(solo cobro directo POS)</text>
+
+  <rect x="556" y="272" width="381" height="68" rx="12" class="box-warn"/>
+  <text x="746" y="296" class="t">Cola Offline Local (birria_offline_queue)</text>
+  <text x="746" y="314" class="s">La venta no se pierde: se guarda en el dispositivo y se sincroniza</text>
+  <text x="746" y="329" class="s">automáticamente cuando regresa la conexión a internet.</text>
+</svg>

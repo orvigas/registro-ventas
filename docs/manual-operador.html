@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual de Usuario para Operadores — Birriería El Muñeco</title>
+  <style>
+    :root {
+      --primary: #9E2A16;
+      --primary-hover: #842211;
+      --primary-soft: #FDF2EF;
+      --on-primary-soft: #5A1408;
+      --surface: #F6F4F0;
+      --surface-low: #FAF8F5;
+      --surface-alt: #EFECE6;
+      --card: #FFFFFF;
+      --text: #181C1A;
+      --muted: #525754;
+      --border: #DFDBD4;
+      --success: #146C2E;
+      --success-soft: #EEF7F0;
+      --warn: #B26A00;
+      --warn-soft: #FFF8E1;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: var(--surface);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: 0 2px 6px rgba(24, 28, 26, 0.06);
+    }
+
+    .toolbar-title {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+
+    .btn-print {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.55rem 1.1rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-print:hover { background: var(--primary-hover); }
+
+    .doc-container {
+      max-width: 960px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1.25rem;
+    }
+
+    .cover {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 6px solid var(--primary);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .cover-kicker {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--on-primary-soft);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.85rem;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .cover-sub {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      font-size: 0.88rem;
+    }
+    .meta-item span { display: block; color: var(--muted); font-size: 0.78rem; }
+    .meta-item strong { color: var(--text); }
+
+    .toc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .toc h2 { margin: 0 0 0.75rem; font-size: 1.1rem; color: var(--on-primary-soft); }
+    .toc ol {
+      margin: 0;
+      padding-left: 1.25rem;
+      columns: 2;
+      column-gap: 2rem;
+    }
+    .toc li { margin-bottom: 0.35rem; break-inside: avoid; }
+    .toc a { color: var(--primary); text-decoration: none; font-weight: 500; }
+    .toc a:hover { text-decoration: underline; }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    h2.sec-title {
+      margin: 0 0 0.85rem;
+      font-size: 1.28rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.45rem;
+    }
+
+    h3 {
+      margin: 1.15rem 0 0.5rem;
+      font-size: 1.03rem;
+      color: var(--on-primary-soft);
+    }
+
+    p { margin: 0 0 0.75rem; }
+    ul, ol { margin: 0 0 0.85rem; padding-left: 1.35rem; }
+    li { margin-bottom: 0.35rem; }
+
+    code {
+      font-family: "Roboto Mono", monospace;
+      background: var(--surface-alt);
+      padding: 0.1rem 0.38rem;
+      border-radius: 5px;
+      font-size: 0.88em;
+    }
+
+    .callout {
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      margin: 0.9rem 0;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--on-primary-soft);
+      break-inside: avoid;
+    }
+    .callout.ok {
+      border-left-color: var(--success);
+      background: var(--success-soft);
+      color: #0e4a20;
+    }
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-soft);
+      color: #6b4000;
+    }
+
+    figure {
+      margin: 1rem 0;
+      padding: 0.75rem;
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      break-inside: avoid;
+    }
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+      margin: 0 auto;
+    }
+    figcaption {
+      margin-top: 0.5rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.85rem 0;
+      font-size: 0.92rem;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+    }
+    .checklist li {
+      padding: 0.35rem 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .checklist li::before {
+      content: "☐ ";
+      color: var(--primary);
+      font-weight: 700;
+      margin-right: 0.35rem;
+    }
+
+    @media (max-width: 680px) {
+      .toc ol { columns: 1; }
+      section.card { padding: 1.15rem; }
+    }
+
+    @media print {
+      @page {
+        size: letter;
+        margin: 14mm;
+      }
+      body {
+        background: #FFFFFF;
+        font-size: 11.5pt;
+      }
+      .no-print { display: none !important; }
+      .doc-container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      .cover, .toc, section.card {
+        border: 1px solid #D5D0C8;
+        box-shadow: none;
+        margin-bottom: 12pt;
+      }
+      h2.sec-title, h3 { break-after: avoid; }
+      figure, table, .callout, tr { break-inside: avoid; }
+      figure img { max-height: 115mm; width: auto; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <span class="toolbar-title">Manual de Operador — Birriería El Muñeco</span>
+    <button type="button" class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <main class="doc-container">
+    <header class="cover">
+      <span class="cover-kicker">Capacitación Operativa · POS &amp; Caja</span>
+      <h1>Manual de Usuario para Operadores</h1>
+      <p class="cover-sub">Guía práctica paso a paso para operar el Punto de Venta, Cuentas Abiertas, Arqueo de Caja e Impresión de Tickets en <strong>Birriería El Muñeco</strong>.</p>
+      <div class="meta-grid">
+        <div class="meta-item"><span>Versión</span><strong>1.0</strong></div>
+        <div class="meta-item"><span>Dirigido a</span><strong>Operadores / Cajeros</strong></div>
+        <div class="meta-item"><span>Módulo habilitado</span><strong>Pedidos y Caja</strong></div>
+        <div class="meta-item"><span>Impresión compatible</span><strong>58 mm / 80 mm / Sistema</strong></div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Índice del manual">
+      <h2>Índice de Contenidos</h2>
+      <ol>
+        <li><a href="#sec-1">Bienvenida y Alcance del Rol</a></li>
+        <li><a href="#sec-2">Inicio de Sesión</a></li>
+        <li><a href="#sec-3">Acordeón Exclusivo (4 Secciones)</a></li>
+        <li><a href="#sec-4">Control de Turno y Caja</a></li>
+        <li><a href="#sec-5">Punto de Venta (POS)</a></li>
+        <li><a href="#sec-6">Cobro Rápido y Cambio</a></li>
+        <li><a href="#sec-7">Cuentas Abiertas</a></li>
+        <li><a href="#sec-8">Impresión de Tickets</a></li>
+        <li><a href="#sec-9">Historial y Registros</a></li>
+        <li><a href="#sec-10">Modo Sin Conexión (Cola Offline)</a></li>
+        <li><a href="#sec-11">Acciones con PIN de Administrador</a></li>
+        <li><a href="#sec-12">Checklist y Solución de Problemas</a></li>
+      </ol>
+    </nav>
+
+    <section id="sec-1" class="card">
+      <h2 class="sec-title">1. Bienvenida y Alcance del Rol Operador</h2>
+      <p>La aplicación de <strong>Birriería El Muñeco</strong> te permite abrir tu turno de caja, tomar pedidos para <strong>Comer Aquí</strong> o <strong>Para Llevar</strong>, administrar cuentas abiertas, cobrar en <strong>Efectivo</strong>, <strong>Tarjeta</strong> o <strong>Transferencia</strong>, imprimir tickets térmicos y cuadrar tu efectivo al cierre.</p>
+      <p>Por seguridad y orden operativo, el usuario con rol <strong>Operador</strong> únicamente tiene acceso a la pestaña <strong>Pedidos y Caja</strong>. Todas las demás pestañas administrativas (<em>Catálogo, Inventario, Mermas, Gastos, Reportes, Configuración, Usuarios y Logs</em>) permanecen ocultas.</p>
+      <figure>
+        <img src="img/flujo-turno.svg" alt="Diagrama del ciclo completo del turno del operador">
+        <figcaption>Figura 1. Ciclo completo de operación durante un turno de caja.</figcaption>
+      </figure>
+    </section>
+
+    <section id="sec-2" class="card">
+      <h2 class="sec-title">2. Inicio de Sesión</h2>
+      <ol>
+        <li>Abre la aplicación en tu navegador (celular, tablet o computadora).</li>
+        <li>Ingresa tu <strong>Correo electrónico</strong> y tu <strong>Contraseña</strong> asignados.</li>
+        <li>Toca el botón <strong>Entrar</strong>.</li>
+      </ol>
+      <figure>
+        <img src="img/01-login.png" alt="Pantalla de inicio de sesión">
+        <figcaption>Figura 2. Pantalla de acceso al sistema.</figcaption>
+      </figure>
+      <div class="callout ok">
+        <strong>Consejo:</strong> En la esquina superior derecha verás tu nombre con la etiqueta <code>(operador)</code>, el reloj en vivo y el botón <strong>Cerrar sesión</strong> para cuando finalices tu jornada.
+      </div>
+    </section>
+
+    <section id="sec-3" class="card">
+      <h2 class="sec-title">3. Estructura de la Pantalla (Acordeón Exclusivo)</h2>
+      <p>Dentro de <strong>Pedidos y Caja</strong>, la pantalla está organizada en <strong>4 secciones</strong> con formato de acordeón exclusivo: al tocar una sección para abrirla, las otras tres se pliegan automáticamente para mantener el espacio ordenado.</p>
+      <ol>
+        <li><strong>Control de Turno y Caja</strong> — Apertura de turno, arqueo en vivo, gastos del turno y cierre.</li>
+        <li><strong>Punto de Venta (POS)</strong> — Catálogo de productos, notas, mesas y cobro directo.</li>
+        <li><strong>Cuentas Abiertas (Mesas y Para Llevar)</strong> — Comandas activas pendientes de cobro.</li>
+        <li><strong>Historial y Registros</strong> — Consulta de ventas del día y reimpresión de tickets.</li>
+      </ol>
+      <div class="callout warn">
+        <strong>Bloqueo previo a la apertura:</strong> Si aún no has abierto un turno, las secciones <strong>Punto de Venta (POS)</strong> y <strong>Cuentas Abiertas</strong> permanecerán bloqueadas. Primero abre tu turno en <em>Control de Turno y Caja</em>.
+      </div>
+    </section>
+
+    <section id="sec-4" class="card">
+      <h2 class="sec-title">4. Control de Turno y Caja (Apertura, Gastos, Arqueo y Cierre)</h2>
+      <h3>4.1 Abrir Turno / Caja</h3>
+      <ol>
+        <li>Selecciona el <strong>Turno</strong> correspondiente: <strong>Fin de semana (8:00-15:00)</strong> o <strong>Martes a Viernes</strong>.</li>
+        <li>Escribe el <strong>Fondo inicial ($)</strong> con el que inicias tu gaveta (ejemplo: <code>500</code>).</li>
+        <li>Presiona <strong>Abrir Turno / Caja</strong>. Automáticamente se desbloqueará el POS.</li>
+      </ol>
+      <figure>
+        <img src="img/02-turno-apertura.png" alt="Apertura de turno y caja">
+        <figcaption>Figura 3. Apertura de turno con selección de horario y fondo inicial.</figcaption>
+      </figure>
+
+      <h3>4.2 Arqueo en Vivo y Gastos del Turno</h3>
+      <p>Al desplegar <strong>Control de Turno y Caja</strong> durante tu turno, verás el resumen de tu dinero en tiempo real:</p>
+      <table>
+        <thead>
+          <tr><th>Indicador</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Fondo inicial</strong></td><td>Efectivo con el que abriste el turno.</td></tr>
+          <tr><td><strong>Ventas Efectivo</strong></td><td>Total cobrado en efectivo durante el turno.</td></tr>
+          <tr><td><strong>Ventas Tarjeta</strong></td><td>Total cobrado con terminal (no suma al efectivo en gaveta).</td></tr>
+          <tr><td><strong>Transferencias</strong></td><td>Total cobrado por transferencia (no suma al efectivo en gaveta).</td></tr>
+          <tr><td><strong>Gastos Turno</strong></td><td>Salidas de efectivo registradas en el turno.</td></tr>
+          <tr><td><strong>Efectivo Esperado</strong></td><td>Fórmula automática: <code>Fondo inicial + Ventas Efectivo − Gastos Turno</code>.</td></tr>
+          <tr><td><strong>Diferencia cierre</strong></td><td>Al capturar el efectivo contado, muestra si está <strong>Cuadrada ($0.00)</strong>, si <strong>Sobra</strong> o si <strong>Falta</strong>.</td></tr>
+        </tbody>
+      </table>
+      <p>Para registrar un gasto (ej. compra de hielo o limones con dinero de caja), escribe el <strong>Concepto del gasto</strong>, el <strong>Monto ($)</strong> y presiona <strong>Registrar</strong>. Si necesitas eliminar un gasto capturado por error, el botón de basura solicitará <strong>PIN de Administrador</strong>.</p>
+      <figure>
+        <img src="img/03-arqueo-caja.png" alt="Arqueo de caja en vivo y gastos del turno">
+        <figcaption>Figura 4. Arqueo en vivo, lista de gastos del turno y cálculo de diferencia al cierre.</figcaption>
+      </figure>
+
+      <h3>4.3 Cierre de Caja</h3>
+      <ol>
+        <li>Verifica que <strong>no queden cuentas abiertas</strong> en <em>Cuentas Abiertas</em>. Si existe alguna, el sistema impedirá el cierre hasta cobrarla o cancelarla.</li>
+        <li>Cuenta físicamente el efectivo de la gaveta e ingrésalo en <strong>Efectivo al cierre ($)</strong> (no puede estar vacío ni ser negativo; si es cero, escribe <code>0</code>).</li>
+        <li>Revisa el resultado en <strong>Diferencia cierre</strong>, presiona <strong>Cerrar Turno</strong> y confirma en el diálogo.</li>
+      </ol>
+      <div class="callout">
+        <strong>Revisión por Administrador:</strong> Si un administrador toma tu caja para revisarla, verás el aviso <em>"Caja en revisión por Administrador — espera un momento."</em> y los controles se bloquearán temporalmente hasta que la libere.
+      </div>
+    </section>
+
+    <section id="sec-5" class="card">
+      <h2 class="sec-title">5. Punto de Venta (POS)</h2>
+      <p>El POS muestra el catálogo de productos y el panel del ticket actual. En <strong>celular o tablet vertical</strong>, desliza la pantalla hacia abajo debajo de los productos para ver y editar el ticket/comanda.</p>
+      <figure>
+        <img src="img/04-pos-orden.png" alt="Punto de Venta con orden y notas">
+        <figcaption>Figura 5. Punto de Venta con productos seleccionados, notas y selector de mesa.</figcaption>
+      </figure>
+      <ol>
+        <li><strong>Tipo de servicio:</strong> Elige <strong>Comer Aquí</strong> (y selecciona tu mesa, ej. <code>Mesa 1</code>, <code>Mesa 2</code>) o <strong>Para Llevar</strong>. En <em>Para Llevar</em>, el costo de empaque (<code>$4.00</code>) es un registro interno de costeo y <strong>NO se suma al total cobrado al cliente</strong>.</li>
+        <li><strong>Agregar productos:</strong> Filtra por <strong>Alimentos</strong>, <strong>Bebidas</strong>, <strong>Promociones</strong> o usa <strong>Buscar producto...</strong>. Toca el producto o usa <code>+</code> / <code>−</code>.</li>
+        <li><strong>Agregar notas:</strong> Toca <strong>+ Nota</strong> para una nota general (cambia a <strong>Nota ✓</strong>) o el ícono de nota en un producto específico. Puedes usar las etiquetas rápidas (<em>Sin cebolla, Con todo, Consomé aparte, Bien dorada</em>) o escribir texto libre.</li>
+        <li><strong>Finalizar:</strong> Presiona <strong>GUARDAR EN CUENTA</strong> para enviarlo a <em>Cuentas Abiertas</em>, o <strong>COBRAR $XX.XX</strong> para cobrarlo de inmediato.</li>
+      </ol>
+    </section>
+
+    <section id="sec-6" class="card">
+      <h2 class="sec-title">6. Cobro Rápido y Cambio</h2>
+      <p>Al presionar <strong>COBRAR $XX.XX</strong> (o cobrar una cuenta abierta) se abre el modal <strong>Cobro Rápido</strong>.</p>
+      <figure>
+        <img src="img/05-cobro-modal.png" alt="Modal de cobro rápido con teclado numérico">
+        <figcaption>Figura 6. Modal de Cobro Rápido con atajos de billetes y cálculo automático de cambio.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Monto inicial inteligente:</strong> Al abrirse, el campo <strong>Monto Recibido ($)</strong> muestra el total exacto. <strong>El primer dígito que toques en el teclado numérico reemplaza ese valor automáticamente</strong> (no necesitas borrarlo primero).</li>
+        <li><strong>Atajos rápidos:</strong> Puedes tocar <code>Exacto ($...)</code> o los billetes sugeridos (<code>$200.00</code>, <code>$500.00</code>, <code>$1,000.00</code>).</li>
+        <li><strong>Validación:</strong> En <em>Efectivo</em>, si el monto recibido es menor al total, el botón <strong>Confirmar Cobro</strong> permanece deshabilitado.</li>
+        <li><strong>Cambio de método:</strong> Al cobrar desde <em>Cuentas Abiertas</em> inicia en <em>Efectivo</em> por defecto, pero puedes cambiarlo a <strong>Tarjeta</strong> o <strong>Transferencia</strong> en la parte superior del modal.</li>
+      </ul>
+    </section>
+
+    <section id="sec-7" class="card">
+      <h2 class="sec-title">7. Cuentas Abiertas (Mesas y Para Llevar)</h2>
+      <p>Aquí aparecen todas las comandas activas del turno:</p>
+      <ul>
+        <li><strong>Comer Aquí (Mesas):</strong> Si guardas otro pedido para la misma mesa, se acumula dentro de la misma tarjeta.</li>
+        <li><strong>Para Llevar:</strong> Cada pedido guardado crea una <strong>cuenta independiente</strong> para no mezclar órdenes de distintos clientes.</li>
+      </ul>
+      <figure>
+        <img src="img/06-cuentas-abiertas.png" alt="Cuentas abiertas en mesas y para llevar">
+        <figcaption>Figura 7. Tarjetas de cuentas abiertas con sus cuatro acciones principales.</figcaption>
+      </figure>
+      <table>
+        <thead>
+          <tr><th>Botón en la tarjeta</th><th>Acción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Sartén (En cocina)</strong></td><td>Cambia la etiqueta de estado a <code>En cocina</code>.</td></tr>
+          <tr><td><strong>Ticket (Ver ticket)</strong></td><td>Muestra la vista previa del ticket <em>Por cobrar</em>.</td></tr>
+          <tr><td><strong>Billete verde (Cobrar cuenta)</strong></td><td>Abre <strong>Cobro Rápido</strong> (inicia en Efectivo; permite cambiar a Tarjeta o Transferencia).</td></tr>
+          <tr><td><strong>Tache rojo (Cancelar cuenta)</strong></td><td>Cancela la cuenta completa (<strong>requiere PIN de Administrador</strong>).</td></tr>
+          <tr><td><strong>Bote de basura en producto</strong></td><td>Elimina únicamente ese producto de la comanda (<strong>requiere PIN de Administrador</strong>).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="sec-8" class="card">
+      <h2 class="sec-title">8. Impresión de Tickets (58 mm / 80 mm / Sistema)</h2>
+      <p>Al tocar <strong>Imprimir Ticket</strong> después de un cobro, o <strong>Ver ticket</strong> en una cuenta abierta, se abre la <strong>Vista Previa de Ticket</strong>.</p>
+      <figure>
+        <img src="img/07-ticket-58mm.png" alt="Vista previa de ticket térmico de 58 mm">
+        <figcaption>Figura 8. Vista previa de ticket en formato térmico de 58 mm con folio, notas y cambio.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Tamaños disponibles:</strong> <code>58 mm</code> (mini impresora térmica portátil, predeterminado), <code>80 mm</code> (mostrador) y <code>Carta / A4</code>.</li>
+        <li><strong>Métodos de impresión:</strong>
+          <ul>
+            <li><code>Auto (BT / Sistema)</code>: Intenta Bluetooth en dispositivos compatibles; si no, abre el diálogo del sistema.</li>
+            <li><code>Bluetooth (ESC/POS)</code>: Envía directo a la impresora térmica Bluetooth genérica de 58 mm / 80 mm.</li>
+            <li><code>USB Serial (ESC/POS)</code>: Envía por cable USB directo a la impresora térmica en computadora.</li>
+            <li><code>Sistema / USB / PDF</code>: Abre el diálogo de impresión nativo (ideal para guardar en PDF o AirPrint).</li>
+          </ul>
+        </li>
+      </ul>
+      <div class="callout warn">
+        <strong>Compatibilidad técnica:</strong> <strong>Bluetooth (ESC/POS)</strong> y <strong>USB Serial (ESC/POS)</strong> requieren <strong>HTTPS</strong> y un navegador <strong>Chromium</strong> (Chrome, Edge o Brave en Android, Windows, macOS o Linux). En <strong>iPhone / iPad (Safari)</strong> se utiliza automáticamente el diálogo de impresión del sistema.
+      </div>
+    </section>
+
+    <section id="sec-9" class="card">
+      <h2 class="sec-title">9. Historial y Registros</h2>
+      <p>En la cuarta sección puedes consultar las ventas registradas durante el día:</p>
+      <figure>
+        <img src="img/08-historial.png" alt="Historial y registros del operador">
+        <figcaption>Figura 9. Consulta de ventas del día con selector de fecha y búsqueda rápida.</figcaption>
+      </figure>
+      <ul>
+        <li>Usa el <strong>selector de fecha</strong> para cambiar el día consultado.</li>
+        <li>Usa el campo <strong>Búsqueda rápida en tabla...</strong> para filtrar al instante por producto, mesa, método de pago o nota (no necesitas usar los botones CSV).</li>
+        <li>En cada fila puedes presionar <strong>Ticket</strong> para reimprimir el comprobante, o <strong>Eliminar</strong> si un administrador autoriza borrar una venta con su PIN.</li>
+      </ul>
+    </section>
+
+    <section id="sec-10" class="card">
+      <h2 class="sec-title">10. Modo Sin Conexión (Cola Offline)</h2>
+      <p>Si se pierde el internet en medio del servicio, puedes seguir cobrando pedidos directos sin perder ventas:</p>
+      <figure>
+        <img src="img/flujo-cobro-offline.svg" alt="Diagrama de flujo de cobro y respaldo offline">
+        <figcaption>Figura 10. Flujo de cobro en línea, cuentas abiertas y respaldo automático en cola offline.</figcaption>
+      </figure>
+      <div class="callout ok">
+        <strong>¿Qué respalda la cola offline (<code>birria_offline_queue</code>)?</strong><br>
+        Únicamente los <strong>cobros directos desde el POS</strong> (botón <code>COBRAR</code>). Al recuperarse la señal, la app sincroniza automáticamente todas las ventas pendientes.
+      </div>
+      <div class="callout warn">
+        <strong>¿Qué SÍ requiere internet activo?</strong><br>
+        Abrir o cerrar turno de caja, registrar gastos del turno, guardar en <strong>Cuentas Abiertas</strong> (<code>GUARDAR EN CUENTA</code>) y cobrar o cancelar comandas existentes.
+      </div>
+    </section>
+
+    <section id="sec-11" class="card">
+      <h2 class="sec-title">11. Acciones que Requieren PIN de Administrador</h2>
+      <p>El sistema solicitará el <strong>Correo del Administrador</strong> y su <strong>PIN de 6 dígitos</strong> en exactamente cuatro operaciones críticas:</p>
+      <ol>
+        <li><strong>Cancelar cuenta</strong> en <em>Cuentas Abiertas</em>.</li>
+        <li><strong>Eliminar un producto</strong> dentro de una comanda en <em>Cuentas Abiertas</em>.</li>
+        <li><strong>Eliminar un gasto del turno</strong> en <em>Control de Turno y Caja</em>.</li>
+        <li><strong>Eliminar una venta cobrada</strong> en <em>Historial y Registros</em>.</li>
+      </ol>
+    </section>
+
+    <section id="sec-12" class="card">
+      <h2 class="sec-title">12. Checklist Rápido del Turno y Solución de Problemas</h2>
+      <h3>Checklist diario</h3>
+      <ul class="checklist">
+        <li>Iniciar sesión con usuario operador.</li>
+        <li>Abrir turno en <strong>Control de Turno y Caja</strong> seleccionando horario y fondo inicial.</li>
+        <li>Confirmar que el POS y Cuentas Abiertas quedaron desbloqueados.</li>
+        <li>Registrar cualquier salida de efectivo en <strong>Registrar gasto del turno</strong>.</li>
+        <li>Cobrar o cancelar todas las <strong>Cuentas Abiertas</strong> antes de finalizar el turno.</li>
+        <li>Contar efectivo físico, ingresar <strong>Efectivo al cierre ($)</strong>, validar diferencia y presionar <strong>Cerrar Turno</strong>.</li>
+        <li>Cerrar sesión al terminar si compartes el equipo.</li>
+      </ul>
+
+      <h3>Solución rápida de problemas</h3>
+      <table>
+        <thead>
+          <tr><th>Situación</th><th>Causa probable</th><th>Qué hacer</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>El POS aparece gris y bloqueado</td><td>No hay turno abierto o un administrador está revisando la caja</td><td>Abre un turno o espera a que el administrador suelte la caja.</td></tr>
+          <tr><td>No permite cerrar el turno</td><td>Hay cuentas abiertas pendientes o <em>Efectivo al cierre</em> está vacío</td><td>Cobra/cancela las cuentas abiertas y escribe el monto contado (o <code>0</code>).</td></tr>
+          <tr><td>Impresora Bluetooth no aparece en iPhone/iPad</td><td>Safari en iOS no soporta Web Bluetooth</td><td>Selecciona <strong>Sistema / USB / PDF</strong> en la vista previa del ticket.</td></tr>
+          <tr><td>En Chrome no conecta Bluetooth o USB</td><td>Impresora apagada o sitio sin HTTPS</td><td>Enciende la impresora térmica 58 mm, verifica HTTPS y reintenta desde Chrome.</td></tr>
+          <tr><td>Aviso de venta guardada en cola local</td><td>Falla temporal de internet</td><td>Continúa cobrando directo en el POS; al volver el internet se sincroniza solo.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
