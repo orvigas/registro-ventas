@@ -144,6 +144,7 @@ test('Operador solo ve la pestana Pedidos y Caja y tiene ocultas Catálogo, Repo
   await expect(page.locator('.tab[data-file="datos/mesas.csv"]')).toBeHidden();
   await expect(page.locator('.tab[data-file="datos/perfiles_usuarios.csv"]')).toBeHidden();
   await expect(page.locator('.tab[data-file="datos/audit_logs.csv"]')).toBeHidden();
+  await expect(page.locator('#cajaOpenBox .caja-field.admin-only')).toBeHidden();
 
   expect(errors).toEqual([]);
 });
