@@ -1,4 +1,4 @@
-const CACHE_NAME = 'birria-muneco-v34';
+const CACHE_NAME = 'birria-muneco-v35';
 const ASSETS = [
   './',
   './index.html',
@@ -21,6 +21,7 @@ const ASSETS = [
   './js/components/crud-panel.js',
   './favicon.ico',
   './assets/icons/site.webmanifest',
+  './assets/icons/logo-birria.webp',
   './assets/icons/logo-lineart.svg',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/favicon-32x32.png',

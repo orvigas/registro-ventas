@@ -45,7 +45,7 @@ export async function loadAuditLogs() {
 
   tbody.innerHTML = rows.map((r) => {
     const dt = escapeHTML(new Date(r.created_at).toLocaleString('es-MX'));
-    const badgeColor = r.estado === 'error' ? '#ba1a1a' : (r.estado === 'ok' ? '#146c2e' : '#525754');
+    const badgeColor = r.estado === 'error' ? '#fecaca' : (r.estado === 'ok' ? '#86efac' : '#fde68a');
     const corr = String(r.correlation_id || '');
     const detalleEsc = escapeHTML(r.detalle || '');
     return `

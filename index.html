@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#490808">
   <title>Birriería El Muñeco — Panel Financiero</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;600&family=Roboto+Mono:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;900&family=Material+Symbols+Outlined:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
@@ -17,9 +18,12 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <div>
-        <h1>Birriería El Muñeco</h1>
-        <p class="subtitle">Control Financiero, Costeo y Promociones</p>
+      <div class="brand-wrap">
+        <img src="assets/icons/logo-birria.webp" alt="Logo Birriería El Muñeco" class="brand-logo" width="46" height="56">
+        <div class="brand-text">
+          <h1>Birriería El Muñeco</h1>
+          <p class="subtitle">Control Financiero, Costeo y Promociones</p>
+        </div>
       </div>
       <div class="topbar-actions">
         <span id="headerClock" class="header-clock" aria-label="Reloj en vivo">--:--:--</span>
@@ -195,7 +199,7 @@
           <div class="caja-arqueo-item" id="arqDiferenciaWrap"><span>Diferencia cierre</span><strong id="arqDiferencia">—</strong></div>
         </div>
         <div style="border-top: 1px solid var(--md-sys-color-outline-variant, #dfdbd4); padding-top: 0.75rem;">
-          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--on-surface, #181c1a);">Registrar gasto del turno</h4>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--text, #ffffff);">Registrar gasto del turno</h4>
           <div class="caja-row" style="align-items: flex-end;">
             <label class="caja-field">Concepto del gasto
               <input type="text" id="gastoTurnoConcepto" class="search-box" style="min-width: 180px;" placeholder="Ej. Hielo y limones">
@@ -214,7 +218,7 @@
           </details>
         </div>
         <div style="border-top: 1px solid var(--md-sys-color-outline-variant, #dfdbd4); padding-top: 0.75rem;">
-          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--on-surface, #181c1a);">Cierre de caja</h4>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--text, #ffffff);">Cierre de caja</h4>
           <div class="caja-row" style="align-items: flex-end;">
             <label class="caja-field">Efectivo al cierre ($)
               <input type="number" id="cajaEfectivoCierre" class="search-box" style="min-width: 150px;" min="0" step="0.5" placeholder="Ej. 2500.00">
