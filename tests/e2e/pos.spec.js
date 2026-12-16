@@ -601,19 +601,27 @@ test.describe('Flujos autenticados contra Supabase (requiere E2E_ADMIN_EMAIL y E
     page.on('pageerror', (err) => errors.push(err.message));
     await loginAdmin(page);
 
-    await page.click('#comandasSection .acc-toggle');
-    await expect(page.locator('#comandasSection')).not.toHaveClass(/acc-collapsed/);
-    await expect(page.locator('#cajaTurnoSection')).toHaveClass(/acc-collapsed/);
-    await expect(page.locator('#posWorkspace')).toHaveClass(/acc-collapsed/);
-    await expect(page.locator('#dataTableSection')).toHaveClass(/acc-collapsed/);
-
+    await page.waitForTimeout(800);
     await page.click('#dataTableSection .acc-toggle');
     await expect(page.locator('#dataTableSection')).not.toHaveClass(/acc-collapsed/);
+    await expect(page.locator('#cajaTurnoSection')).toHaveClass(/acc-collapsed/);
+    await expect(page.locator('#posWorkspace')).toHaveClass(/acc-collapsed/);
     await expect(page.locator('#comandasSection')).toHaveClass(/acc-collapsed/);
 
-    await page.click('#posWorkspace .acc-toggle');
-    await expect(page.locator('#posWorkspace')).not.toHaveClass(/acc-collapsed/);
-    await expect(page.locator('#dataTableSection')).toHaveClass(/acc-collapsed/);
+    const isPosLocked = await page.locator('#posWorkspace').evaluate((el) => el.classList.contains('pos-locked'));
+    if (isPosLocked) {
+      await expect(page.locator('#posWorkspace .acc-toggle')).toBeDisabled();
+      await expect(page.locator('#comandasSection .acc-toggle')).toBeDisabled();
+      await page.click('#cajaTurnoSection .acc-toggle');
+      await expect(page.locator('#cajaTurnoSection')).not.toHaveClass(/acc-collapsed/);
+      await expect(page.locator('#dataTableSection')).toHaveClass(/acc-collapsed/);
+    } else {
+      await page.click('#comandasSection .acc-toggle');
+      await expect(page.locator('#comandasSection')).not.toHaveClass(/acc-collapsed/);
+      await expect(page.locator('#dataTableSection')).toHaveClass(/acc-collapsed/);
+      await page.click('#posWorkspace .acc-toggle');
+      await expect(page.locator('#posWorkspace')).not.toHaveClass(/acc-collapsed/);
+    }
 
     await page.click('.tab[data-file="datos/ventas_turno.csv"]');
     await expect(page.locator('#dataTableSection')).not.toHaveClass(/acc-collapsed/);

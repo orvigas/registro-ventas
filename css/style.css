@@ -1245,6 +1245,12 @@ tr:hover td {
   user-select: none;
 }
 
+.pos-locked .acc-toggle {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .footer {
   padding: 1.75rem 1.25rem 2.25rem;
   text-align: center;

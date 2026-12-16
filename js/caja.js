@@ -146,6 +146,14 @@ function setSectionLocked(el, locked) {
   if (!el) return;
   const isLocked = Boolean(locked);
   el.classList.toggle('pos-locked', isLocked);
+  const toggle = el.querySelector(':scope > .acc-toggle');
+  if (toggle) {
+    toggle.disabled = isLocked;
+    if (isLocked) {
+      el.classList.add('acc-collapsed');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+  }
   el.querySelectorAll(':scope > *:not(.acc-toggle)').forEach((child) => {
     child.inert = isLocked;
   });

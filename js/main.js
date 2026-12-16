@@ -461,6 +461,7 @@ async function initSession() {
     initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
     document.querySelectorAll('.acc-toggle[data-acc-target]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.disabled || btn.closest('.pos-locked')) return;
         setActiveVentasAccordion(btn.dataset.accTarget);
         if (btn.dataset.accTarget === 'dataTableSection') {
           const activeTab = document.querySelector('.tab.active');
