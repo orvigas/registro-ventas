@@ -240,6 +240,7 @@ if (tableDateFilter) tableDateFilter.addEventListener('change', () => { if (acti
 
 tabs.forEach((tab) => {
   tab.addEventListener('click', () => {
+    if (currentRole !== 'administrador' && tab.dataset.view !== 'ventas-dia') return;
     tabs.forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     const bc = document.getElementById('breadcrumbCurrent');
@@ -372,7 +373,7 @@ async function initSession() {
   if (userBadge) userBadge.textContent = `${nombre} (${rol})`;
 
   document.querySelectorAll('.admin-only').forEach((el) => {
-    el.style.display = rol === 'administrador' ? 'inline-block' : 'none';
+    el.style.display = rol === 'administrador' ? '' : 'none';
   });
 
   if (rol === 'administrador' && !crudMod) {

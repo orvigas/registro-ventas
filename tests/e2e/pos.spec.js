@@ -123,6 +123,31 @@ test('Caja UI: Arqueo visible, calcula diferencia en vivo e impide cerrar caja c
   expect(errors).toEqual([]);
 });
 
+test('Operador solo ve la pestana Pedidos y Caja y tiene ocultas Catálogo, Reportes y modulos admin', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('/');
+
+  await page.evaluate(() => {
+    document.getElementById('loginSection').style.display = 'none';
+    document.getElementById('appMain').style.display = 'block';
+    document.getElementById('headerNavWrap').style.display = 'block';
+    document.querySelectorAll('.admin-only').forEach((el) => {
+      el.style.display = 'none';
+    });
+  });
+
+  await expect(page.locator('.tab[data-view="ventas-dia"]')).toBeVisible();
+  await expect(page.locator('.tab[data-file="datos/promociones.csv"]')).toBeHidden();
+  await expect(page.locator('.tab[data-file="datos/ventas_turno.csv"]')).toBeHidden();
+  await expect(page.locator('.tab[data-file="datos/insumos.csv"]')).toBeHidden();
+  await expect(page.locator('.tab[data-file="datos/mesas.csv"]')).toBeHidden();
+  await expect(page.locator('.tab[data-file="datos/perfiles_usuarios.csv"]')).toBeHidden();
+  await expect(page.locator('.tab[data-file="datos/audit_logs.csv"]')).toBeHidden();
+
+  expect(errors).toEqual([]);
+});
+
 test.describe('Flujos autenticados contra Supabase (requiere E2E_ADMIN_EMAIL y E2E_ADMIN_PASSWORD)', () => {
   test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'Definir E2E_ADMIN_EMAIL y E2E_ADMIN_PASSWORD para correr E2E con Supabase');
 
