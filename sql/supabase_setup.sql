@@ -121,14 +121,15 @@ create table public.promociones (
   notas text
 );
 
--- 8. RLS para acceso desde la app web (anon)
+-- 8. RLS para acceso autenticado (restringido: sin acceso anon a tablas operativas)
 do $$
 declare t text;
 begin
   foreach t in array array['turnos','categorias','metodos_pago','catalogo_productos','insumos','mermas','gastos_operativos','ventas_turno','promociones'] loop
     execute format('alter table public.%I enable row level security;', t);
     execute format('drop policy if exists "Acceso publico %s" on public.%I;', t, t);
-    execute format('create policy "Acceso publico %s" on public.%I for all to anon, authenticated using (true) with check (true);', t, t);
+    execute format('drop policy if exists "Acceso autenticado %s" on public.%I;', t, t);
+    execute format('create policy "Acceso autenticado %s" on public.%I for all to authenticated using (true) with check (true);', t, t);
   end loop;
 end $$;
 
@@ -146,7 +147,9 @@ insert into public.categorias (nombre) values
 insert into public.metodos_pago (nombre) values
 ('Efectivo'),
 ('Transferencia'),
-('Efectivo / Transferencia');
+('Efectivo / Transferencia'),
+('Tarjeta')
+on conflict (nombre) do nothing;
 
 insert into public.catalogo_productos (turno_id, categoria_id, nombre, precio_mxn)
 select t.id, c.id, v.nombre, v.precio
@@ -294,8 +297,11 @@ create table if not exists public.comanda_items (
   producto_custom text,
   cantidad integer not null check (cantidad > 0),
   precio_unitario_mxn numeric(10,2) not null check (precio_unitario_mxn > 0),
+  notas text,
   subtotal_mxn numeric(10,2) generated always as (cantidad * precio_unitario_mxn) stored
 );
+
+alter table public.comanda_items add column if not exists notas text;
 
 do $$
 declare t text;
@@ -303,7 +309,8 @@ begin
   foreach t in array array['mesas','estados_comanda','comandas','comanda_items'] loop
     execute format('alter table public.%I enable row level security;', t);
     execute format('drop policy if exists "Acceso publico %s" on public.%I;', t, t);
-    execute format('create policy "Acceso publico %s" on public.%I for all to anon, authenticated using (true) with check (true);', t, t);
+    execute format('drop policy if exists "Acceso autenticado %s" on public.%I;', t, t);
+    execute format('create policy "Acceso autenticado %s" on public.%I for all to authenticated using (true) with check (true);', t, t);
   end loop;
 end $$;
 
@@ -336,8 +343,9 @@ create table if not exists public.recetas_ingredientes (
 
 alter table public.recetas_ingredientes enable row level security;
 drop policy if exists "Acceso publico recetas_ingredientes" on public.recetas_ingredientes;
-create policy "Acceso publico recetas_ingredientes" on public.recetas_ingredientes
-  for all to anon, authenticated using (true) with check (true);
+drop policy if exists "Acceso autenticado recetas_ingredientes" on public.recetas_ingredientes;
+create policy "Acceso autenticado recetas_ingredientes" on public.recetas_ingredientes
+  for all to authenticated using (true) with check (true);
 
 insert into public.recetas_ingredientes (producto_id, insumo_id, cantidad_por_unidad, unidad)
 select p.id, i.id, v.cant, v.unidad
@@ -360,8 +368,9 @@ create table if not exists public.configuracion (
 
 alter table public.configuracion enable row level security;
 drop policy if exists "Acceso publico configuracion" on public.configuracion;
-create policy "Acceso publico configuracion" on public.configuracion
-  for all to anon, authenticated using (true) with check (true);
+drop policy if exists "Acceso autenticado configuracion" on public.configuracion;
+create policy "Acceso autenticado configuracion" on public.configuracion
+  for all to authenticated using (true) with check (true);
 
 insert into public.configuracion (clave, valor, descripcion) values
 ('numero_mesas', '5', 'Número de mesas físicas activas'),
@@ -418,7 +427,8 @@ begin
   foreach t in array array['turnos_caja','gastos_turno'] loop
     execute format('alter table public.%I enable row level security;', t);
     execute format('drop policy if exists "Acceso publico %s" on public.%I;', t, t);
-    execute format('create policy "Acceso publico %s" on public.%I for all to anon, authenticated using (true) with check (true);', t, t);
+    execute format('drop policy if exists "Acceso autenticado %s" on public.%I;', t, t);
+    execute format('create policy "Acceso autenticado %s" on public.%I for all to authenticated using (true) with check (true);', t, t);
   end loop;
 end $$;
 

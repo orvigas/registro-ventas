@@ -26,6 +26,61 @@ export const DATE_COL_BY_TABLE = {
 export const fmtMXN = (n) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
 
+const MX_DATE_FMT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Mexico_City',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function getLocalDateISO(date = new Date()) {
+  const parts = MX_DATE_FMT.formatToParts(date);
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const d = parts.find((p) => p.type === 'day')?.value;
+  return `${y}-${m}-${d}`;
+}
+
+export function getWeekRangeISO(date = new Date()) {
+  const todayIso = getLocalDateISO(date);
+  const [y, m, d] = todayIso.split('-').map(Number);
+  const utcNoon = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const dow = utcNoon.getUTCDay() === 0 ? 7 : utcNoon.getUTCDay();
+  const monday = new Date(utcNoon);
+  monday.setUTCDate(utcNoon.getUTCDate() - dow + 1);
+  const sunday = new Date(monday);
+  sunday.setUTCDate(monday.getUTCDate() + 6);
+  return {
+    mondayIso: monday.toISOString().slice(0, 10),
+    sundayIso: sunday.toISOString().slice(0, 10),
+  };
+}
+
+let metodosPagoMap = {
+  efectivo: 1,
+  transferencia: 2,
+  'efectivo / transferencia': 3,
+  tarjeta: 4,
+};
+
+export async function loadMetodosPago() {
+  if (!sb) return metodosPagoMap;
+  const { data, error } = await sb.from('metodos_pago').select('id,nombre');
+  if (!error && Array.isArray(data) && data.length > 0) {
+    const next = { ...metodosPagoMap };
+    data.forEach((m) => {
+      if (m.nombre) next[m.nombre.trim().toLowerCase()] = Number(m.id);
+    });
+    metodosPagoMap = next;
+  }
+  return metodosPagoMap;
+}
+
+export function resolveMetodoPagoId(nombre) {
+  const key = String(nombre || 'Efectivo').trim().toLowerCase();
+  return metodosPagoMap[key] || 1;
+}
+
 export function toWeekly(monto, periodicidad) {
   const p = (periodicidad || '').toLowerCase();
   if (p.includes('mensual')) return monto / 4.3333;

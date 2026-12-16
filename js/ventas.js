@@ -1,6 +1,8 @@
-import { sb, fmtMXN } from './supabase.js';
+import { sb, fmtMXN, getLocalDateISO, resolveMetodoPagoId } from './supabase.js';
 import { openTicketPreview, initTicketModal } from './ticket.js';
 import { addItemToComanda, loadComandasAbiertas } from './comandas.js';
+import { requireAdminPin } from './auth-pin.js';
+import { startTrace } from './logger.js';
 
 export const OFFLINE_QUEUE_KEY = 'birria_offline_queue';
 
@@ -39,7 +41,6 @@ const FALLBACK_CATALOGO = [
 ];
 
 let catalogoProductos = [...FALLBACK_CATALOGO];
-let editingVentaId = null;
 
 export function getCatalogoProductos() {
   return catalogoProductos;
@@ -150,7 +151,7 @@ export async function loadVentasDiaView(onUpdated) {
   const thead = document.querySelector('#dataTable thead');
   const tbody = document.querySelector('#dataTable tbody');
   const diaFiltro = document.getElementById('diaFiltro');
-  const fechaSel = diaFiltro ? diaFiltro.value : new Date().toISOString().split('T')[0];
+  const fechaSel = diaFiltro ? diaFiltro.value : getLocalDateISO();
 
   statusMsg.textContent = 'Cargando ventas del día...';
   if (!sb) return;
@@ -201,12 +202,34 @@ export async function loadVentasDiaView(onUpdated) {
 
   const totalDia = mapped.reduce((acc, m) => acc + (Number(m.row[5]) || 0), 0);
   const totalEf = mapped.filter((m) => /^efectivo$/i.test(m.row[7])).reduce((a, m) => a + (Number(m.row[5]) || 0), 0);
+  const totalTar = mapped.filter((m) => /^tarjeta$/i.test(m.row[7])).reduce((a, m) => a + (Number(m.row[5]) || 0), 0);
   const totalTr = mapped.filter((m) => /^transferencia$/i.test(m.row[7])).reduce((a, m) => a + (Number(m.row[5]) || 0), 0);
   lastEfectivoDia = totalEf;
   updateCuadre();
-  statusMsg.textContent = `${mapped.length} venta(s) el ${fechaSel} — Total: ${fmtMXN(totalDia)} | Efectivo: ${fmtMXN(totalEf)} | Transferencia: ${fmtMXN(totalTr)}`;
+  statusMsg.textContent = `${mapped.length} venta(s) el ${fechaSel} — Total: ${fmtMXN(totalDia)} | Efectivo: ${fmtMXN(totalEf)} | Tarjeta: ${fmtMXN(totalTar)} | Transferencia: ${fmtMXN(totalTr)}`;
 
-  mapped.forEach(({ id, row }) => {
+  const getOrderKey = (row) => {
+    const nota = String(row[8] || '');
+    const comMatch = nota.match(/Comanda #(\d+)/i);
+    if (comMatch) return `comanda:${comMatch[1]}`;
+    const prefix = nota.split('|').slice(0, 2).map((s) => s.trim()).join('|');
+    return `${row[0]}|${row[1]}|${row[7]}|${prefix}`;
+  };
+
+  let groupSeq = 0;
+  let prevKey = null;
+  const rowGroupIds = mapped.map(({ row }, idx) => {
+    const k = getOrderKey(row);
+    if (k.startsWith('comanda:')) return k;
+    const hasEmpaque = Number(row[6]) > 0;
+    if (k !== prevKey || (hasEmpaque && idx > 0)) {
+      groupSeq += 1;
+      prevKey = k;
+    }
+    return `seq:${groupSeq}:${k}`;
+  });
+
+  mapped.forEach(({ id, row }, rowIdx) => {
     const tr = document.createElement('tr');
     headers.forEach((h, idx) => {
       const td = document.createElement('td');
@@ -219,48 +242,66 @@ export async function loadVentasDiaView(onUpdated) {
     });
     const tdAct = document.createElement('td');
     tdAct.className = 'col-compact';
-    const btnEdit = document.createElement('button');
-    btnEdit.type = 'button';
-    btnEdit.className = 'btn-row';
-    btnEdit.textContent = 'Editar';
-    btnEdit.onclick = () => {
-      editingVentaId = id;
-      document.getElementById('vFecha').value = row[0];
-      document.getElementById('vTurno').value = row[1];
-      renderProductosSelect();
-      document.getElementById('vUnidades').value = row[3];
-      document.getElementById('vPrecio').value = row[4];
-      document.getElementById('vEmpaque').value = row[6];
-      document.getElementById('vMetodo').value = row[7];
-      document.getElementById('vNotas').value = row[8];
-      document.getElementById('vFecha').focus();
-    };
+
     const btnDel = document.createElement('button');
     btnDel.type = 'button';
     btnDel.className = 'btn-row danger';
-    btnDel.style.marginLeft = '0.35rem';
     btnDel.textContent = 'Eliminar';
     btnDel.onclick = async () => {
-      await sb.from('ventas_turno').delete().eq('id', id);
-      loadVentasDiaView(onUpdated);
-      if (onUpdated) onUpdated();
+      if (btnDel.disabled) return;
+      if (!window.confirm(`¿Eliminar la venta #${id} (${row[2]})? Esta acción requiere autorización de administrador.`)) return;
+      btnDel.disabled = true;
+      try {
+        const trace = startTrace('ventas', 'eliminar_venta', `venta_id=${id}, producto=${row[2]}`);
+        const ok = await requireAdminPin(window.__currentRole);
+        if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
+        const { error: delErr } = await sb.from('ventas_turno').delete().eq('id', id);
+        if (delErr) {
+          trace.fail(delErr, 'delete_ventas_turno');
+          return window.alert(`Error al eliminar venta: ${delErr.message}`);
+        }
+        trace.ok(`Venta #${id} eliminada`);
+        loadVentasDiaView(onUpdated);
+        if (onUpdated) onUpdated();
+      } finally {
+        btnDel.disabled = false;
+      }
     };
+
     const btnTick = document.createElement('button');
     btnTick.type = 'button';
     btnTick.className = 'btn-row';
     btnTick.style.marginLeft = '0.35rem';
     btnTick.textContent = 'Ticket';
-    btnTick.onclick = () => openTicketPreview({
-      fecha: row[0],
-      turno: row[1],
-      mesa: (row[8] || '').split('|')[0].trim(),
-      producto: row[2],
-      unidades: row[3],
-      precio: Number(row[4]),
-      total: Number(row[5]),
-      metodo: row[7],
-    });
-    tdAct.append(btnEdit, btnDel, btnTick);
+    btnTick.onclick = () => {
+      const grp = rowGroupIds[rowIdx];
+      const orderRows = mapped.filter((_, idx) => rowGroupIds[idx] === grp);
+      const items = orderRows.map((m) => ({
+        producto: m.row[2],
+        unidades: Number(m.row[3]),
+        precio: Number(m.row[4]),
+        total: Number(m.row[5]),
+        notas: '',
+      }));
+      const orderTotal = items.reduce((s, it) => s + it.total, 0);
+      const comMatch = String(row[8] || '').match(/Comanda #(\d+)/i);
+      const folio = comMatch ? `C-${comMatch[1]}` : `V-${orderRows[0].id}`;
+      const mesaParts = String(row[8] || '').split('|').map((s) => s.trim()).filter(Boolean);
+      const mesaLabel = mesaParts.find((p) => !/^(Comer Aquí|Para Llevar)$/i.test(p)) || mesaParts[0] || 'Para llevar';
+      const extraNotas = mesaParts.filter((p) => p !== mesaLabel && !/^(Comer Aquí|Para Llevar)$/i.test(p) && !/^Comanda #\d+$/i.test(p));
+      const ordenNotas = [...new Set(extraNotas)].join(' | ');
+      openTicketPreview({
+        folio,
+        fecha: row[0],
+        turno: row[1],
+        mesa: mesaLabel,
+        items,
+        total: orderTotal,
+        metodo: row[7],
+        ordenNotas,
+      });
+    };
+    tdAct.append(btnDel, btnTick);
     tr.appendChild(tdAct);
     tbody.appendChild(tr);
   });
@@ -278,9 +319,10 @@ export function initVentasForm(onUpdated) {
   const diaFiltro = document.getElementById('diaFiltro');
   const formMsg = document.getElementById('formMsg');
 
-  if (vFecha) vFecha.valueAsDate = new Date();
+  const hoyLocal = getLocalDateISO();
+  if (vFecha) vFecha.value = hoyLocal;
   if (diaFiltro) {
-    diaFiltro.valueAsDate = new Date();
+    diaFiltro.value = hoyLocal;
     diaFiltro.addEventListener('change', () => loadVentasDiaView(onUpdated));
   }
   if (vTurno) vTurno.addEventListener('change', renderProductosSelect);
@@ -323,7 +365,7 @@ export function initVentasForm(onUpdated) {
         if (mMsg) { mMsg.textContent = 'Ingresa cantidad > 0'; mMsg.className = 'cuadre-result warn'; }
         return;
       }
-      const fecha = (vFecha && vFecha.value) || new Date().toISOString().split('T')[0];
+      const fecha = (vFecha && vFecha.value) || getLocalDateISO();
       const { error } = await sb.from('mermas').insert([{
         fecha,
         turno_id: 1,
@@ -347,7 +389,7 @@ export function initVentasForm(onUpdated) {
 
   document.querySelectorAll('.btn-quick').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const fecha = (vFecha && vFecha.value) || new Date().toISOString().split('T')[0];
+      const fecha = (vFecha && vFecha.value) || getLocalDateISO();
       const nombre = btn.dataset.quickName;
       const precio = Number(btn.dataset.quickPrice);
       const turnoNombre = btn.dataset.quickTurno;
@@ -376,7 +418,7 @@ export function initVentasForm(onUpdated) {
     ventaForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fecha = vFecha.value;
-      const hoy = new Date().toISOString().split('T')[0];
+      const hoy = getLocalDateISO();
       const unidades = Number(document.getElementById('vUnidades').value);
       const precio = Number(vPrecio.value);
       const empaque = Number(document.getElementById('vEmpaque').value);
@@ -394,46 +436,29 @@ export function initVentasForm(onUpdated) {
 
       const turnoNombre = vTurno.value;
       const turno_id = turnoNombre.includes('Fin') ? 1 : 2;
-      const metodo_pago_id = document.getElementById('vMetodo').value === 'Transferencia' ? 2 : 1;
+      const metodo_pago_id = resolveMetodoPagoId(document.getElementById('vMetodo').value);
       const catProd = !esOtro ? catalogoProductos.find((p) => p.nombre === productoNombre && p.turno === turnoNombre) : null;
 
       const vMesaEl = document.getElementById('vMesa');
       const mesa_id = vMesaEl ? vMesaEl.value : 1;
       const mesa = vMesaEl && vMesaEl.selectedIndex >= 0 ? vMesaEl.options[vMesaEl.selectedIndex].textContent : 'Para llevar';
-      const { error } = editingVentaId
-        ? await sb.from('ventas_turno').update({
-            fecha,
-            turno_id,
-            producto_id: catProd ? catProd.id : null,
-            producto_custom: catProd ? null : productoNombre,
-            unidades_vendidas: unidades,
-            precio_venta_mxn: precio,
-            costo_empaque_unitario_mxn: empaque,
-            metodo_pago_id,
-            notas: notas ? `${mesa} | ${notas}` : mesa,
-          }).eq('id', editingVentaId)
-        : await addItemToComanda({
-            fecha,
-            turno_id,
-            mesa_id,
-            mesaNombre: mesa,
-            producto_id: catProd ? catProd.id : null,
-            producto_custom: catProd ? null : productoNombre,
-            cantidad: unidades,
-            precio_unitario_mxn: precio,
-          });
+      const { error } = await addItemToComanda({
+        fecha,
+        turno_id,
+        mesa_id,
+        mesaNombre: mesa,
+        producto_id: catProd ? catProd.id : null,
+        producto_custom: catProd ? null : productoNombre,
+        cantidad: unidades,
+        precio_unitario_mxn: precio,
+        notas: notas || null,
+      });
 
       if (error) return setFormMsg(`Error al guardar: ${error.message}`, 'error');
-      const wasEdit = Boolean(editingVentaId);
-      editingVentaId = null;
       document.getElementById('vNotas').value = '';
-      setFormMsg(wasEdit ? 'Venta actualizada.' : `Agregado a cuenta abierta (${mesa}).`, 'ok');
+      setFormMsg(`Agregado a cuenta abierta (${mesa}).`, 'ok');
       if (diaFiltro) diaFiltro.value = fecha;
       loadComandasAbiertas(() => { loadVentasDiaView(onUpdated); if (onUpdated) onUpdated(); });
-      if (wasEdit) {
-        loadVentasDiaView(onUpdated);
-        if (onUpdated) onUpdated();
-      }
     });
   }
 }

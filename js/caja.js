@@ -1,4 +1,4 @@
-import { sb, fmtMXN } from './supabase.js';
+import { sb, fmtMXN, getLocalDateISO } from './supabase.js';
 import { setPosTurno } from './pos.js';
 import { requireAdminPin } from './auth-pin.js';
 import { startTrace } from './logger.js';
@@ -6,8 +6,105 @@ import { startTrace } from './logger.js';
 let activeTurnoCaja = null;
 let lastLockedForOp = null;
 let lastTurnoOpenState = null;
+let lastEfectivoEsperado = 0;
 
 const VENTAS_ACCORDION_IDS = ['cajaTurnoSection', 'posWorkspace', 'comandasSection', 'dataTableSection'];
+
+export function validateCajaClose(rawVal) {
+  const raw = String(rawVal ?? '').trim();
+  if (raw === '') {
+    return { valid: false, contado: 0, reason: 'Ingresa el efectivo contado al cierre antes de cerrar el turno.' };
+  }
+  const contado = Number(raw);
+  if (!Number.isFinite(contado) || contado < 0) {
+    return { valid: false, contado: 0, reason: 'Ingresa un monto válido de efectivo contado al cierre.' };
+  }
+  return { valid: true, contado };
+}
+
+export function calcArqueo({ fondoInicial = 0, ventas = [], gastos = [] }) {
+  let ventasEfectivo = 0;
+  let ventasTarjeta = 0;
+  let ventasTransferencia = 0;
+
+  (ventas || []).forEach((v) => {
+    const monto = Number(v.ingreso_bruto_mxn ?? (Number(v.unidades_vendidas || 0) * Number(v.precio_venta_mxn || 0))) || 0;
+    const metodo = String(v.metodos_pago?.nombre || v.metodo || 'Efectivo').trim().toLowerCase();
+    if (metodo.includes('tarjeta')) ventasTarjeta += monto;
+    else if (metodo.includes('transferencia')) ventasTransferencia += monto;
+    else ventasEfectivo += monto;
+  });
+
+  const totalGastos = (gastos || []).reduce((s, g) => s + (Number(g.monto_mxn) || 0), 0);
+  const fondo = Number(fondoInicial) || 0;
+  const efectivoEsperado = fondo + ventasEfectivo - totalGastos;
+
+  return {
+    fondo,
+    ventasEfectivo,
+    ventasTarjeta,
+    ventasTransferencia,
+    totalGastos,
+    efectivoEsperado,
+  };
+}
+
+function updateArqueoDiferencia() {
+  const inp = document.getElementById('cajaEfectivoCierre');
+  const difEl = document.getElementById('arqDiferencia');
+  const wrapEl = document.getElementById('arqDiferenciaWrap');
+  if (!inp || !difEl) return;
+  const raw = inp.value.trim();
+  if (raw === '') {
+    difEl.textContent = '—';
+    if (wrapEl) wrapEl.className = 'caja-arqueo-item';
+    return;
+  }
+  const contado = Number(raw);
+  if (!Number.isFinite(contado)) {
+    difEl.textContent = 'Inválido';
+    if (wrapEl) wrapEl.className = 'caja-arqueo-item warn';
+    return;
+  }
+  const diff = contado - lastEfectivoEsperado;
+  if (Math.abs(diff) < 0.01) {
+    difEl.textContent = 'Cuadrada ($0.00)';
+    if (wrapEl) wrapEl.className = 'caja-arqueo-item highlight';
+  } else if (diff > 0) {
+    difEl.textContent = `Sobra ${fmtMXN(diff)}`;
+    if (wrapEl) wrapEl.className = 'caja-arqueo-item highlight';
+  } else {
+    difEl.textContent = `Falta ${fmtMXN(Math.abs(diff))}`;
+    if (wrapEl) wrapEl.className = 'caja-arqueo-item warn';
+  }
+}
+
+async function loadArqueoTurno(turnoCaja, gastosRows = []) {
+  if (!sb || !turnoCaja) return;
+  const { data: ventas } = await sb
+    .from('ventas_turno')
+    .select('ingreso_bruto_mxn,unidades_vendidas,precio_venta_mxn,metodos_pago(nombre)')
+    .or(`turno_caja_id.eq.${turnoCaja.id},and(turno_caja_id.is.null,fecha.eq.${turnoCaja.fecha},turno_id.eq.${turnoCaja.turno_id})`);
+
+  const arq = calcArqueo({
+    fondoInicial: turnoCaja.fondo_inicial_mxn,
+    ventas: ventas || [],
+    gastos: gastosRows,
+  });
+  lastEfectivoEsperado = arq.efectivoEsperado;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt('arqFondo', fmtMXN(arq.fondo));
+  setTxt('arqEfectivo', fmtMXN(arq.ventasEfectivo));
+  setTxt('arqTarjeta', fmtMXN(arq.ventasTarjeta));
+  setTxt('arqTransferencia', fmtMXN(arq.ventasTransferencia));
+  setTxt('arqGastos', fmtMXN(arq.totalGastos));
+  setTxt('arqEsperado', fmtMXN(arq.efectivoEsperado));
+  updateArqueoDiferencia();
+}
 
 export function setActiveVentasAccordion(sectionId) {
   if (typeof document === 'undefined') return;
@@ -28,7 +125,7 @@ export function getActiveTurnoCaja() {
 async function loadGastosTurno(turnoCajaId) {
   const sumEl = document.getElementById('gastosTurnoSummary');
   const listEl = document.getElementById('gastosTurnoList');
-  if (!sumEl || !listEl || !sb || !turnoCajaId) return;
+  if (!sumEl || !listEl || !sb || !turnoCajaId) return [];
   const { data } = await sb
     .from('gastos_turno')
     .select('id,concepto,monto_mxn')
@@ -42,20 +139,28 @@ async function loadGastosTurno(turnoCajaId) {
     : rows.map((r) => `<li style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.concepto}">${r.concepto}</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;"><strong>${fmtMXN(r.monto_mxn)}</strong><button type="button" class="btn-del-gasto" data-gasto-id="${r.id}" title="Eliminar gasto" aria-label="Eliminar ${r.concepto}" style="border:none;background:transparent;color:var(--md-sys-color-error,#ba1a1a);cursor:pointer;padding:2px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;"><span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">delete</span></button></span></li>`).join('');
   listEl.querySelectorAll('.btn-del-gasto').forEach((btn) => {
     btn.onclick = async () => {
-      const trace = startTrace('caja', 'eliminar_gasto', `gasto_id=${btn.dataset.gastoId}`);
-      const ok = await requireAdminPin(window.__currentRole);
-      if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
-      const gastoId = Number(btn.dataset.gastoId);
-      const { error } = await sb.from('gastos_turno').delete().eq('id', gastoId);
-      if (error) {
-        trace.fail(error, 'delete_gastos_turno');
-        return window.alert(`Error al eliminar gasto: ${error.message}`);
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const trace = startTrace('caja', 'eliminar_gasto', `gasto_id=${btn.dataset.gastoId}`);
+        const ok = await requireAdminPin(window.__currentRole);
+        if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
+        const gastoId = Number(btn.dataset.gastoId);
+        const { error } = await sb.from('gastos_turno').delete().eq('id', gastoId);
+        if (error) {
+          trace.fail(error, 'delete_gastos_turno');
+          return window.alert(`Error al eliminar gasto: ${error.message}`);
+        }
+        trace.ok(`Gasto #${gastoId} eliminado`);
+        const updatedGastos = await loadGastosTurno(turnoCajaId);
+        await loadArqueoTurno(activeTurnoCaja, updatedGastos);
+        if (typeof window.__onCajaSync === 'function') window.__onCajaSync();
+      } finally {
+        btn.disabled = false;
       }
-      trace.ok(`Gasto #${gastoId} eliminado`);
-      await loadGastosTurno(turnoCajaId);
-      if (typeof window.__onCajaSync === 'function') window.__onCajaSync();
     };
   });
+  return rows;
 }
 
 export async function refreshTurnoCaja() {
@@ -125,7 +230,9 @@ export async function refreshTurnoCaja() {
   }
 
   const btnSoltar = document.getElementById('btnSoltarCaja');
-  const isTakenOperatorCaja = isAdmin && activeTurnoCaja && activeTurnoCaja.usuario_id && activeTurnoCaja.usuario_id !== myUid;
+  const isTakenOperatorCaja = isAdmin && activeTurnoCaja && (
+    activeTurnoCaja.bloqueado_por_admin || (activeTurnoCaja.usuario_id && activeTurnoCaja.usuario_id !== myUid)
+  );
   if (btnSoltar) btnSoltar.style.display = isTakenOperatorCaja ? 'inline-block' : 'none';
 
   if (!activeTurnoCaja) {
@@ -138,11 +245,7 @@ export async function refreshTurnoCaja() {
     if (activeBox) activeBox.style.display = 'flex';
     if (posWork) posWork.classList.remove('pos-locked');
     if (comandasSec) comandasSec.classList.remove('pos-locked');
-    const isAdmin = window.__currentRole === 'administrador';
-    if (isAdmin && !activeTurnoCaja.bloqueado_por_admin) {
-      await sb.from('turnos_caja').update({ bloqueado_por_admin: true }).eq('id', activeTurnoCaja.id);
-      activeTurnoCaja.bloqueado_por_admin = true;
-    }
+
     const lockedForOp = !isAdmin && activeTurnoCaja.bloqueado_por_admin;
     if (posWork) posWork.classList.toggle('pos-locked', lockedForOp);
     if (comandasSec) comandasSec.classList.toggle('pos-locked', lockedForOp);
@@ -165,7 +268,8 @@ export async function refreshTurnoCaja() {
         ? 'Caja en revisión por Administrador — espera un momento.'
         : `Turno #${activeTurnoCaja.id} abierto (${tName}) — Fondo inicial: ${fmtMXN(activeTurnoCaja.fondo_inicial_mxn)}`;
     }
-    await loadGastosTurno(activeTurnoCaja.id);
+    const gastosRows = await loadGastosTurno(activeTurnoCaja.id);
+    await loadArqueoTurno(activeTurnoCaja, gastosRows);
   }
 }
 
@@ -174,65 +278,82 @@ export function initCajaHandlers(onChanged) {
   const btnAbrir = document.getElementById('btnAbrirCaja');
   const btnGasto = document.getElementById('btnGastoTurno');
   const btnCerrar = document.getElementById('btnCerrarCaja');
+  const cierreInp = document.getElementById('cajaEfectivoCierre');
+
+  if (cierreInp) {
+    cierreInp.oninput = updateArqueoDiferencia;
+  }
 
   if (btnAbrir) {
     btnAbrir.onclick = async () => {
-      const cajaSel = document.getElementById('cajaSelect');
-      const selId = cajaSel ? cajaSel.value : '';
-      if (selId) {
-        const { data } = await sb
-          .from('turnos_caja')
-          .select('*')
-          .eq('id', Number(selId))
-          .single();
-        if (data) {
-          activeTurnoCaja = data;
-          if (window.__currentRole === 'administrador') sessionStorage.setItem('adminActiveTurnoId', String(data.id));
+      if (btnAbrir.disabled) return;
+      btnAbrir.disabled = true;
+      try {
+        const cajaSel = document.getElementById('cajaSelect');
+        const selId = cajaSel ? cajaSel.value : '';
+        if (selId) {
+          const { data } = await sb
+            .from('turnos_caja')
+            .select('*')
+            .eq('id', Number(selId))
+            .single();
+          if (data) {
+            activeTurnoCaja = data;
+            if (window.__currentRole === 'administrador') sessionStorage.setItem('adminActiveTurnoId', String(data.id));
+          }
+          await refreshTurnoCaja();
+          if (onChanged) onChanged();
+          return;
         }
+        const fondo = Number(document.getElementById('cajaFondoIni').value) || 0;
+        const turno_id = Number(document.getElementById('cajaTurnoSel').value) || 1;
+        const { data: { session } } = await sb.auth.getSession();
+        const usuario_id = session ? session.user.id : null;
+        const { data: inserted, error } = await sb.from('turnos_caja').insert([{
+          usuario_id,
+          fecha: getLocalDateISO(),
+          turno_id,
+          fondo_inicial_mxn: fondo,
+          estado: 'abierto',
+        }]).select().single();
+        if (error) return window.alert(`Error al abrir caja: ${error.message}`);
+        if (inserted) activeTurnoCaja = inserted;
         await refreshTurnoCaja();
         if (onChanged) onChanged();
-        return;
+      } finally {
+        btnAbrir.disabled = false;
       }
-      const fondo = Number(document.getElementById('cajaFondoIni').value) || 0;
-      const turno_id = Number(document.getElementById('cajaTurnoSel').value) || 1;
-      const { data: { session } } = await sb.auth.getSession();
-      const usuario_id = session ? session.user.id : null;
-      const { data: inserted, error } = await sb.from('turnos_caja').insert([{
-        usuario_id,
-        fecha: new Date().toISOString().split('T')[0],
-        turno_id,
-        fondo_inicial_mxn: fondo,
-        estado: 'abierto',
-      }]).select().single();
-      if (error) return window.alert(`Error al abrir caja: ${error.message}`);
-      if (inserted) activeTurnoCaja = inserted;
-      await refreshTurnoCaja();
-      if (onChanged) onChanged();
     };
   }
 
   if (btnGasto) {
     btnGasto.onclick = async () => {
-      if (!activeTurnoCaja) return;
+      if (!activeTurnoCaja || btnGasto.disabled) return;
       if (window.__currentRole !== 'administrador' && activeTurnoCaja.bloqueado_por_admin) return;
       const concepto = document.getElementById('gastoTurnoConcepto').value.trim();
       const monto = Number(document.getElementById('gastoTurnoMonto').value);
       if (!concepto || !Number.isFinite(monto) || monto <= 0) return;
-      const trace = startTrace('caja', 'registrar_gasto', `${concepto} (${fmtMXN(monto)})`);
-      const { error } = await sb.from('gastos_turno').insert([{
-        turno_caja_id: activeTurnoCaja.id,
-        concepto,
-        monto_mxn: monto,
-      }]);
-      if (error) {
-        trace.fail(error, 'insert_gastos_turno');
-        return window.alert(`Error: ${error.message}`);
+      btnGasto.disabled = true;
+      try {
+        const trace = startTrace('caja', 'registrar_gasto', `${concepto} (${fmtMXN(monto)})`);
+        const { error } = await sb.from('gastos_turno').insert([{
+          turno_caja_id: activeTurnoCaja.id,
+          concepto,
+          monto_mxn: monto,
+        }]);
+        if (error) {
+          trace.fail(error, 'insert_gastos_turno');
+          return window.alert(`Error: ${error.message}`);
+        }
+        trace.ok(`Gasto registrado en turno #${activeTurnoCaja.id}`);
+        document.getElementById('gastoTurnoConcepto').value = '';
+        document.getElementById('gastoTurnoMonto').value = '';
+        const gastosRows = await loadGastosTurno(activeTurnoCaja.id);
+        await loadArqueoTurno(activeTurnoCaja, gastosRows);
+        if (onChanged) onChanged();
+      } finally {
+        btnGasto.disabled = false;
       }
-      trace.ok(`Gasto registrado en turno #${activeTurnoCaja.id}`);
-      document.getElementById('gastoTurnoConcepto').value = '';
-      document.getElementById('gastoTurnoMonto').value = '';
-      await loadGastosTurno(activeTurnoCaja.id);
-      if (onChanged) onChanged();
     };
   }
 
@@ -245,54 +366,85 @@ export function initCajaHandlers(onChanged) {
   const btnSoltar = document.getElementById('btnSoltarCaja');
   if (btnSoltar) {
     btnSoltar.onclick = async () => {
-      if (activeTurnoCaja) {
-        await sb.from('turnos_caja').update({ bloqueado_por_admin: false }).eq('id', activeTurnoCaja.id);
+      if (btnSoltar.disabled) return;
+      btnSoltar.disabled = true;
+      try {
+        if (activeTurnoCaja) {
+          await sb.from('turnos_caja').update({ bloqueado_por_admin: false }).eq('id', activeTurnoCaja.id);
+        }
+        activeTurnoCaja = null;
+        sessionStorage.removeItem('adminActiveTurnoId');
+        await refreshTurnoCaja();
+        if (onChanged) onChanged();
+      } finally {
+        btnSoltar.disabled = false;
       }
-      activeTurnoCaja = null;
-      sessionStorage.removeItem('adminActiveTurnoId');
-      await refreshTurnoCaja();
-      if (onChanged) onChanged();
     };
   }
 
   if (btnCerrar) {
     btnCerrar.onclick = async () => {
-      if (!activeTurnoCaja) return;
+      if (!activeTurnoCaja || btnCerrar.disabled) return;
       if (window.__currentRole !== 'administrador' && activeTurnoCaja.bloqueado_por_admin) return;
-      const { count, error: errOpen } = await sb
-        .from('comandas')
-        .select('id', { count: 'exact', head: true })
-        .in('estado_id', [1, 2, 3]);
-      if (!errOpen && count > 0) {
-        const msg = `No puedes cerrar la caja porque hay ${count} cuenta(s) abierta(s). Cóbralas o cancélalas primero.`;
-        const modal = document.getElementById('cajaAlertModal');
-        const msgEl = document.getElementById('cajaAlertMsg');
-        const closeBtn = document.getElementById('cajaAlertCloseBtn');
-        if (modal && msgEl && closeBtn) {
-          msgEl.textContent = msg;
-          closeBtn.onclick = () => modal.close();
-          modal.showModal();
-          return;
+      const closeCheck = validateCajaClose(document.getElementById('cajaEfectivoCierre').value);
+      if (!closeCheck.valid) {
+        return window.alert(closeCheck.reason);
+      }
+      const contado = closeCheck.contado;
+
+      btnCerrar.disabled = true;
+      try {
+        const { count, error: errOpen } = await sb
+          .from('comandas')
+          .select('id', { count: 'exact', head: true })
+          .in('estado_id', [1, 2, 3])
+          .or(`turno_caja_id.eq.${activeTurnoCaja.id},and(turno_caja_id.is.null,fecha.eq.${activeTurnoCaja.fecha})`);
+        if (errOpen) {
+          return window.alert(`No se pudo verificar si hay cuentas abiertas: ${errOpen.message}`);
         }
-        return window.alert(msg);
+        if (count > 0) {
+          const msg = `No puedes cerrar la caja porque hay ${count} cuenta(s) abierta(s) en este turno. Cóbralas o cancélalas primero.`;
+          const modal = document.getElementById('cajaAlertModal');
+          const msgEl = document.getElementById('cajaAlertMsg');
+          const closeBtn = document.getElementById('cajaAlertCloseBtn');
+          if (modal && msgEl && closeBtn) {
+            msgEl.textContent = msg;
+            closeBtn.onclick = () => modal.close();
+            modal.showModal();
+            return;
+          }
+          return window.alert(msg);
+        }
+
+        const diff = contado - lastEfectivoEsperado;
+        const diffMsg = Math.abs(diff) < 0.01
+          ? 'Caja cuadrada ($0.00)'
+          : diff > 0
+            ? `Sobra ${fmtMXN(diff)}`
+            : `Falta ${fmtMXN(Math.abs(diff))}`;
+        const confirmed = window.confirm(
+          `¿Confirmas cerrar el Turno #${activeTurnoCaja.id}?\n\nEfectivo esperado: ${fmtMXN(lastEfectivoEsperado)}\nEfectivo contado: ${fmtMXN(contado)}\nResultado: ${diffMsg}`
+        );
+        if (!confirmed) return;
+
+        const trace = startTrace('caja', 'cerrar_caja', `turno=#${activeTurnoCaja.id}, efectivo=${contado}`);
+        const { error } = await sb.from('turnos_caja').update({
+          estado: 'cerrado',
+          efectivo_cierre_mxn: contado,
+          cerrado_en: new Date().toISOString(),
+        }).eq('id', activeTurnoCaja.id);
+        if (error) {
+          trace.fail(error, 'update_turnos_caja_cerrar');
+          return window.alert(`Error al cerrar caja: ${error.message}`);
+        }
+        trace.ok(`Turno #${activeTurnoCaja.id} cerrado`);
+        sessionStorage.removeItem('adminActiveTurnoId');
+        document.getElementById('cajaEfectivoCierre').value = '';
+        await refreshTurnoCaja();
+        if (onChanged) onChanged();
+      } finally {
+        btnCerrar.disabled = false;
       }
-      const contado = Number(document.getElementById('cajaEfectivoCierre').value);
-      if (!Number.isFinite(contado) || contado < 0) return window.alert('Ingresa el efectivo contado al cierre.');
-      const trace = startTrace('caja', 'cerrar_caja', `turno=#${activeTurnoCaja.id}, efectivo=${contado}`);
-      const { error } = await sb.from('turnos_caja').update({
-        estado: 'cerrado',
-        efectivo_cierre_mxn: contado,
-        cerrado_en: new Date().toISOString(),
-      }).eq('id', activeTurnoCaja.id);
-      if (error) {
-        trace.fail(error, 'update_turnos_caja_cerrar');
-        return window.alert(`Error al cerrar caja: ${error.message}`);
-      }
-      trace.ok(`Turno #${activeTurnoCaja.id} cerrado`);
-      sessionStorage.removeItem('adminActiveTurnoId');
-      document.getElementById('cajaEfectivoCierre').value = '';
-      await refreshTurnoCaja();
-      if (onChanged) onChanged();
     };
   }
 }

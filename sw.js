@@ -1,4 +1,4 @@
-const CACHE_NAME = 'birria-muneco-v28';
+const CACHE_NAME = 'birria-muneco-v29';
 const ASSETS = [
   './',
   './index.html',
@@ -13,8 +13,18 @@ const ASSETS = [
   './js/pos.js',
   './js/auth-pin.js',
   './js/ticket.js',
+  './js/config.js',
+  './js/logger.js',
+  './js/logs.js',
+  './js/users-admin.js',
+  './js/components/ticket-modal.js',
+  './js/components/crud-panel.js',
   './favicon.ico',
   './assets/icons/site.webmanifest',
+  './assets/icons/logo-lineart.svg',
+  './assets/icons/apple-touch-icon.png',
+  './assets/icons/favicon-32x32.png',
+  './assets/icons/favicon-16x16.png',
   './assets/icons/android-chrome-192x192.png',
   './assets/icons/android-chrome-512x512.png',
 ];
@@ -38,8 +48,10 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+        }
         return res;
       })
       .catch(() => caches.match(e.request).then((r) => r || new Response('', { status: 404 })))

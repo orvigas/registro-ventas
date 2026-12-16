@@ -1,7 +1,8 @@
-import { sb, fmtMXN } from './supabase.js';
-import { getCatalogoProductos } from './ventas.js';
-import { addItemToComanda, loadComandasAbiertas } from './comandas.js';
+import { sb, fmtMXN, getLocalDateISO, resolveMetodoPagoId } from './supabase.js';
+import { getCatalogoProductos, OFFLINE_QUEUE_KEY } from './ventas.js';
+import { addOrderToComanda, loadComandasAbiertas } from './comandas.js';
 import { openTicketPreview } from './ticket.js';
+import { getActiveTurnoCaja } from './caja.js';
 
 let posItems = [];
 let posOrderNota = '';
@@ -14,6 +15,87 @@ let posMesa = { id: 2, nombre: 'Mesa 1' };
 
 function calcTotal() {
   return posItems.reduce((s, it) => s + it.precio * it.unidades, 0);
+}
+
+export function validateCashPayment(metodo, rawRecibido, total) {
+  const met = String(metodo || 'Efectivo').trim();
+  if (met !== 'Efectivo') {
+    return { valid: true, recibido: total, cambio: 0 };
+  }
+  const raw = String(rawRecibido ?? '').trim();
+  if (raw === '') {
+    return { valid: false, recibido: 0, cambio: -total, reason: 'Ingresa el monto recibido en efectivo.' };
+  }
+  const rec = Number(raw);
+  if (!Number.isFinite(rec) || rec < total - 0.001) {
+    return { valid: false, recibido: Number.isFinite(rec) ? rec : 0, cambio: (Number.isFinite(rec) ? rec : 0) - total, reason: 'El monto recibido debe ser mayor o igual al total.' };
+  }
+  return { valid: true, recibido: rec, cambio: Math.max(0, rec - total) };
+}
+
+export function applyKeypadKey(currentVal, key, isInitialDefault = false) {
+  const cur = String(currentVal ?? '');
+  if (key === 'del') {
+    return { value: isInitialDefault ? '' : cur.slice(0, -1), isInitialDefault: false };
+  }
+  if (key === '.') {
+    if (isInitialDefault) return { value: '0.', isInitialDefault: false };
+    if (cur.includes('.')) return { value: cur, isInitialDefault: false };
+    return { value: cur === '' ? '0.' : `${cur}.`, isInitialDefault: false };
+  }
+  if (isInitialDefault) {
+    return { value: key, isInitialDefault: false };
+  }
+  const next = cur === '0' ? key : `${cur}${key}`;
+  const dotIdx = next.indexOf('.');
+  if (dotIdx !== -1 && next.length - dotIdx > 3) {
+    return { value: cur, isInitialDefault: false };
+  }
+  return { value: next, isInitialDefault: false };
+}
+
+export function buildVentasRows({
+  items,
+  fecha,
+  turno_id,
+  turno_caja_id = null,
+  tipo = 'Comer Aquí',
+  mesa = 'Mesa 1',
+  metodo_pago_id = 1,
+  orderNota = '',
+  empaqueUnit = 4,
+}) {
+  const isLlevar = /para llevar/i.test(tipo) || /para llevar/i.test(mesa);
+  return (items || []).map((it, idx) => {
+    const extraNotas = [orderNota, it.notas].filter(Boolean).join(' | ');
+    const prefix = tipo && mesa && !mesa.toLowerCase().includes(tipo.toLowerCase()) ? `${tipo} | ${mesa}` : (mesa || tipo);
+    return {
+      fecha,
+      turno_id,
+      turno_caja_id,
+      producto_id: it.producto_id || null,
+      producto_custom: it.producto_id ? null : it.producto,
+      unidades_vendidas: it.unidades,
+      precio_venta_mxn: it.precio,
+      costo_empaque_unitario_mxn: isLlevar && idx === 0 ? empaqueUnit : 0,
+      metodo_pago_id,
+      notas: extraNotas ? `${prefix} | ${extraNotas}` : prefix,
+    };
+  });
+}
+
+function isNetworkError(err) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  const msg = String(err?.message || err || '');
+  return /fetch|network|failed to fetch|timeout|connection/i.test(msg);
+}
+
+function enqueueOfflineVentas(rows) {
+  try {
+    const cur = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+    cur.push(...rows);
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(cur));
+  } catch (_) {}
 }
 
 export function setPosTurno(turnoNombre) {
@@ -51,21 +133,7 @@ export async function renderPosMesas() {
     b.textContent = m.nombre;
     b.onclick = () => {
       posMesa = m;
-      const orderNotaBtn = document.getElementById('posOrderNotaBtn');
-  if (orderNotaBtn) {
-    orderNotaBtn.onclick = () => {
-      openNotaModal({
-        title: 'Nota de la orden',
-        initialValue: posOrderNota,
-        onSave: (val) => {
-          posOrderNota = val;
-          renderPosTicket();
-        },
-      });
-    };
-  }
-
-  renderPosMesas();
+      renderPosMesas();
     };
     wrap.appendChild(b);
   });
@@ -242,32 +310,60 @@ export function renderPosTicket() {
   });
 }
 
-function openPayModal() {
+function syncPayMetodoButtons(metodo) {
+  document.querySelectorAll('.pay-met-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.metodo === metodo);
+  });
+}
+
+export function openPayModalForOrder({ total, initialMetodo = posMetodo, onConfirm }) {
   const modal = document.getElementById('payModal');
   const totalEl = document.getElementById('payTotal');
   const recInput = document.getElementById('payRecibido');
   const cambioEl = document.getElementById('payCambio');
   const shortcuts = document.getElementById('payShortcuts');
-  if (!modal || !totalEl || !recInput || !cambioEl || !shortcuts) return;
+  const payConfirm = document.getElementById('payConfirmBtn');
+  const payCancel = document.getElementById('payCancelBtn');
+  if (!modal || !totalEl || !recInput || !cambioEl || !shortcuts || !payConfirm) return;
 
-  const total = calcTotal();
+  let activeMetodo = initialMetodo || 'Efectivo';
+  let isInitialDefault = true;
+
   totalEl.textContent = fmtMXN(total);
   recInput.value = total.toFixed(2);
+  syncPayMetodoButtons(activeMetodo);
 
   const updateCambio = () => {
-    const rec = Number(recInput.value) || 0;
-    const diff = rec - total;
-    cambioEl.textContent = fmtMXN(Math.max(0, diff));
-    cambioEl.className = diff >= 0 ? 'pay-cambio ok' : 'pay-cambio warn';
+    const res = validateCashPayment(activeMetodo, recInput.value, total);
+    cambioEl.textContent = fmtMXN(Math.max(0, res.cambio));
+    cambioEl.className = res.valid ? 'pay-cambio ok' : 'pay-cambio warn';
+    payConfirm.disabled = !res.valid;
   };
-  recInput.oninput = updateCambio;
+
+  document.querySelectorAll('#payModal .pay-met-btn').forEach((btn) => {
+    btn.onclick = () => {
+      activeMetodo = btn.dataset.metodo;
+      posMetodo = activeMetodo;
+      syncPayMetodoButtons(activeMetodo);
+      if (activeMetodo !== 'Efectivo') {
+        recInput.value = total.toFixed(2);
+        isInitialDefault = true;
+      }
+      updateCambio();
+    };
+  });
+
+  recInput.oninput = () => {
+    isInitialDefault = false;
+    updateCambio();
+  };
   updateCambio();
 
   document.querySelectorAll('#payKeypad .btn-pad').forEach((btn) => {
     btn.onclick = () => {
-      const k = btn.dataset.k;
-      if (k === 'del') recInput.value = recInput.value.slice(0, -1);
-      else recInput.value = recInput.value === total.toFixed(2) ? k : recInput.value + k;
+      const next = applyKeypadKey(recInput.value, btn.dataset.k, isInitialDefault);
+      recInput.value = next.value;
+      isInitialDefault = next.isInitialDefault;
       updateCambio();
     };
   });
@@ -279,9 +375,39 @@ function openPayModal() {
     b.type = 'button';
     b.className = 'btn-quick';
     b.textContent = idx === 0 ? `Exacto (${fmtMXN(val)})` : fmtMXN(val);
-    b.onclick = () => { recInput.value = val.toFixed(2); updateCambio(); };
+    b.onclick = () => {
+      recInput.value = val.toFixed(2);
+      isInitialDefault = false;
+      updateCambio();
+    };
     shortcuts.appendChild(b);
   });
+
+  if (payCancel) payCancel.onclick = () => { modal.style.display = 'none'; };
+
+  payConfirm.onclick = async () => {
+    if (payConfirm.disabled) return;
+    const res = validateCashPayment(activeMetodo, recInput.value, total);
+    if (!res.valid) {
+      if (typeof window.showToast === 'function') window.showToast(res.reason, 'error');
+      else window.alert(res.reason);
+      return;
+    }
+    payConfirm.disabled = true;
+    try {
+      const ok = await onConfirm({
+        metodo: activeMetodo,
+        recibido: res.recibido,
+        cambio: res.cambio,
+      });
+      if (ok !== false) {
+        modal.style.display = 'none';
+      }
+    } finally {
+      payConfirm.disabled = false;
+      updateCambio();
+    }
+  };
 
   modal.style.display = 'flex';
 }
@@ -309,55 +435,150 @@ export function initPos(onPaid) {
       document.querySelectorAll('.pos-tipo-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       posTipo = btn.dataset.tipo;
-      const orderNotaBtn = document.getElementById('posOrderNotaBtn');
-  if (orderNotaBtn) {
-    orderNotaBtn.onclick = () => {
-      openNotaModal({
-        title: 'Nota de la orden',
-        initialValue: posOrderNota,
-        onSave: (val) => {
-          posOrderNota = val;
+      renderPosMesas();
+    };
+  });
+
+  const ticketPane = document.getElementById('posTicketPane');
+  const guardarBtn = document.getElementById('posGuardarBtn');
+  if (guardarBtn) {
+    guardarBtn.onclick = async () => {
+      if (posItems.length === 0 || guardarBtn.disabled) return;
+      guardarBtn.disabled = true;
+      try {
+        const fecha = getLocalDateISO();
+        const turno_id = posTurno.includes('Fin') ? 1 : 2;
+        const turnoCaja = getActiveTurnoCaja();
+        const mesa_id = posTipo === 'Para Llevar' ? 1 : posMesa.id;
+        const mesaNombre = posTipo === 'Para Llevar' ? 'Para llevar' : posMesa.nombre;
+        const { error } = await addOrderToComanda({
+          fecha,
+          turno_id,
+          turno_caja_id: turnoCaja ? turnoCaja.id : null,
+          mesa_id,
+          mesaNombre,
+          ordenNotas: posOrderNota,
+          items: posItems.map((it) => ({
+            producto_id: it.producto_id,
+            producto_custom: it.producto_id ? null : it.producto,
+            cantidad: it.unidades,
+            precio_unitario_mxn: it.precio,
+            notas: it.notas || null,
+          })),
+        });
+        if (error) {
+          if (typeof window.showToast === 'function') window.showToast(`Error al guardar cuenta: ${error.message}`, 'error');
+          else window.alert(`Error al guardar cuenta: ${error.message}`);
+          return;
+        }
+        posItems = [];
+        posOrderNota = '';
+        renderPosTicket();
+        renderPosCatalog(posCat);
+        if (ticketPane) ticketPane.classList.remove('open');
+        if (typeof window.showToast === 'function') window.showToast(`Cuenta guardada (${mesaNombre}).`, 'ok');
+        loadComandasAbiertas(onPaid);
+      } finally {
+        guardarBtn.disabled = posItems.length === 0;
+      }
+    };
+  }
+
+  const cobroBtn = document.getElementById('posCobrarBtn');
+  if (cobroBtn) {
+    cobroBtn.onclick = () => {
+      if (posItems.length === 0) return;
+      const total = calcTotal();
+      openPayModalForOrder({
+        total,
+        initialMetodo: posMetodo,
+        onConfirm: async ({ metodo, recibido, cambio }) => {
+          if (posItems.length === 0) return true;
+          const fecha = getLocalDateISO();
+          const turno_id = posTurno.includes('Fin') ? 1 : 2;
+          const turnoCaja = getActiveTurnoCaja();
+          const metodo_pago_id = resolveMetodoPagoId(metodo);
+          const mesa = posTipo === 'Para Llevar' ? 'Para llevar' : posMesa.nombre;
+
+          const rows = buildVentasRows({
+            items: posItems,
+            fecha,
+            turno_id,
+            turno_caja_id: turnoCaja ? turnoCaja.id : null,
+            tipo: posTipo,
+            mesa,
+            metodo_pago_id,
+            orderNota: posOrderNota,
+            empaqueUnit: 4,
+          });
+
+          const snapshotItems = posItems.map((i) => ({ ...i, total: i.precio * i.unidades }));
+          const snapshotNota = posOrderNota;
+          let folio = '';
+          let queuedOffline = false;
+
+          if (sb) {
+            try {
+              const { data: insData, error } = await sb.from('ventas_turno').insert(rows).select('id');
+              if (error) {
+                if (isNetworkError(error)) {
+                  enqueueOfflineVentas(rows);
+                  queuedOffline = true;
+                } else {
+                  if (typeof window.showToast === 'function') window.showToast(`Error al registrar venta: ${error.message}`, 'error');
+                  else window.alert(`Error al registrar venta: ${error.message}`);
+                  return false;
+                }
+              } else if (insData && insData.length > 0) {
+                folio = `V-${insData[0].id}`;
+              }
+            } catch (err) {
+              if (isNetworkError(err)) {
+                enqueueOfflineVentas(rows);
+                queuedOffline = true;
+              } else {
+                if (typeof window.showToast === 'function') window.showToast(`Error al registrar venta: ${err.message}`, 'error');
+                return false;
+              }
+            }
+          }
+
+          posItems = [];
+          posOrderNota = '';
           renderPosTicket();
+          renderPosCatalog(posCat);
+          if (ticketPane) ticketPane.classList.remove('open');
+
+          if (queuedOffline && typeof window.showToast === 'function') {
+            window.showToast('Sin conexión: venta guardada en cola local para sincronizar.', 'info');
+          }
+
+          const toast = document.getElementById('posToast');
+          if (toast) {
+            toast.innerHTML = `Venta cobrada (${fmtMXN(total)}) <button type="button" id="toastPrintBtn" class="btn-row" style="margin-left:8px;">Imprimir Ticket</button>`;
+            toast.style.display = 'flex';
+            document.getElementById('toastPrintBtn').onclick = () => openTicketPreview({
+              folio,
+              fecha,
+              turno: posTurno,
+              mesa,
+              items: snapshotItems,
+              total,
+              metodo,
+              recibido,
+              cambio,
+              ordenNotas: snapshotNota,
+            });
+            setTimeout(() => { toast.style.display = 'none'; }, 6000);
+          }
+          if (onPaid) onPaid();
+          return true;
         },
       });
     };
   }
 
-  renderPosMesas();
-    };
-  });
-
-  const guardarBtn = document.getElementById('posGuardarBtn');
-  if (guardarBtn) {
-    guardarBtn.onclick = async () => {
-      if (posItems.length === 0) return;
-      const fecha = new Date().toISOString().split('T')[0];
-      const turno_id = posTurno.includes('Fin') ? 1 : 2;
-      const mesa_id = posTipo === 'Para Llevar' ? 1 : posMesa.id;
-      const mesaNombre = posTipo === 'Para Llevar' ? 'Para llevar' : posMesa.nombre;
-      for (const it of posItems) {
-        await addItemToComanda({
-          fecha,
-          turno_id,
-          mesa_id,
-          mesaNombre,
-          producto_id: it.producto_id,
-          producto_custom: it.producto_id ? null : it.producto,
-          cantidad: it.unidades,
-          precio_unitario_mxn: it.precio,
-        });
-      }
-      posItems = [];
-      renderPosTicket();
-      loadComandasAbiertas(onPaid);
-    };
-  }
-
-  const cobroBtn = document.getElementById('posCobrarBtn');
-  if (cobroBtn) cobroBtn.onclick = openPayModal;
-
   const mobBtn = document.getElementById('posMobileToggle');
-  const ticketPane = document.getElementById('posTicketPane');
   if (mobBtn && ticketPane) mobBtn.onclick = () => ticketPane.classList.toggle('open');
 
   const searchEl = document.getElementById('posSearchInput');
@@ -368,70 +589,12 @@ export function initPos(onPaid) {
     };
   }
 
-  document.querySelectorAll('.pay-met-btn').forEach((btn) => {
+  document.querySelectorAll('.pos-pay-card.pay-met-btn').forEach((btn) => {
     btn.onclick = () => {
       posMetodo = btn.dataset.metodo;
-      document.querySelectorAll('.pay-met-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.metodo === posMetodo);
-      });
+      syncPayMetodoButtons(posMetodo);
     };
   });
-
-  const payCancel = document.getElementById('payCancelBtn');
-  const payConfirm = document.getElementById('payConfirmBtn');
-  const payModal = document.getElementById('payModal');
-  if (payCancel && payModal) payCancel.onclick = () => { payModal.style.display = 'none'; };
-
-  if (payConfirm && payModal) {
-    payConfirm.onclick = async () => {
-      if (posItems.length === 0) return;
-      const fecha = new Date().toISOString().split('T')[0];
-      const turno_id = posTurno.includes('Fin') ? 1 : 2;
-      const metodo_pago_id = posMetodo === 'Transferencia' ? 2 : 1;
-      const mesa = posTipo === 'Para Llevar' ? 'Para llevar' : posMesa.nombre;
-
-      const rows = posItems.map((it) => {
-        const extraNotas = [posOrderNota, it.notas].filter(Boolean).join(' | ');
-        return {
-          fecha,
-          turno_id,
-          producto_id: it.producto_id,
-          producto_custom: it.producto_id ? null : it.producto,
-          unidades_vendidas: it.unidades,
-          precio_venta_mxn: it.precio,
-          costo_empaque_unitario_mxn: posTipo === 'Para Llevar' ? 4 : 0,
-          metodo_pago_id,
-          notas: extraNotas ? `${posTipo} | ${mesa} | ${extraNotas}` : `${posTipo} | ${mesa}`,
-        };
-      });
-
-      const snapshotItems = posItems.map((i) => ({ ...i, total: i.precio * i.unidades }));
-      const total = calcTotal();
-
-      if (sb) await sb.from('ventas_turno').insert(rows);
-      posItems = [];
-      posOrderNota = '';
-      renderPosTicket();
-      payModal.style.display = 'none';
-      if (ticketPane) ticketPane.classList.remove('open');
-
-      const toast = document.getElementById('posToast');
-      if (toast) {
-        toast.innerHTML = `Venta cobrada (${fmtMXN(total)}) <button type="button" id="toastPrintBtn" class="btn-row" style="margin-left:8px;">Imprimir Ticket</button>`;
-        toast.style.display = 'flex';
-        document.getElementById('toastPrintBtn').onclick = () => openTicketPreview({
-          fecha,
-          turno: posTurno,
-          mesa,
-          items: snapshotItems,
-          total,
-          metodo: posMetodo,
-        });
-        setTimeout(() => { toast.style.display = 'none'; }, 6000);
-      }
-      if (onPaid) onPaid();
-    };
-  }
 
   const orderNotaBtn = document.getElementById('posOrderNotaBtn');
   if (orderNotaBtn) {

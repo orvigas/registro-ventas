@@ -1,4 +1,4 @@
-import { sb, FILE_TO_TABLE, DATE_COL_BY_TABLE, fmtMXN, parseCSV } from './supabase.js';
+import { sb, FILE_TO_TABLE, DATE_COL_BY_TABLE, fmtMXN, parseCSV, loadMetodosPago } from './supabase.js';
 import { updateKPIs, initCarneCalc } from './kpis.js';
 import { renderProductosSelect, loadCatalogo, loadMesasSelect, loadVentasDiaView, initVentasForm, OFFLINE_QUEUE_KEY } from './ventas.js';
 import { loadComandasAbiertas } from './comandas.js';
@@ -126,6 +126,14 @@ function renderTable(headers, rows) {
     }
     tbody.appendChild(tr);
   });
+  const qEl = document.getElementById('tableQuickSearch');
+  if (qEl && qEl.value.trim()) {
+    const q = qEl.value.trim().toLowerCase();
+    tbody.querySelectorAll('tr').forEach((tr) => {
+      const text = (tr.textContent || '').toLowerCase();
+      tr.style.display = text.includes(q) ? '' : 'none';
+    });
+  }
 }
 
 async function syncDateFilter(tableName, dateCol) {
@@ -396,8 +404,10 @@ async function initSession() {
     });
   });
   renderProductosSelect();
+  loadMetodosPago();
   loadCatalogo();
   updateKPIs();
+  flushOfflineQueue();
 
   const diaTab = document.querySelector('.tab[data-view="ventas-dia"]');
   if (diaTab) diaTab.click();
@@ -436,16 +446,36 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-window.addEventListener('online', async () => {
-  if (!sb) return;
-  const queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
-  if (queue.length === 0) return;
-  const { error } = await sb.from('ventas_turno').insert(queue);
-  if (!error) {
+let isFlushingOffline = false;
+async function flushOfflineQueue() {
+  if (isFlushingOffline || !sb || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  let queue = [];
+  try {
+    queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+  } catch (_) {
     localStorage.removeItem(OFFLINE_QUEUE_KEY);
-    updateKPIs();
+    return;
   }
-});
+  if (!Array.isArray(queue) || queue.length === 0) return;
+  isFlushingOffline = true;
+  try {
+    const { error } = await sb.from('ventas_turno').insert(queue);
+    if (!error) {
+      localStorage.removeItem(OFFLINE_QUEUE_KEY);
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Sincronizadas ${queue.length} venta(s) pendiente(s).`, 'ok');
+      }
+      loadVentasDiaView(updateKPIs);
+      loadComandasAbiertas(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
+      refreshTurnoCaja();
+      updateKPIs();
+    }
+  } finally {
+    isFlushingOffline = false;
+  }
+}
+
+window.addEventListener('online', flushOfflineQueue);
 
 function startHeaderClock() {
   const el = document.getElementById('headerClock');

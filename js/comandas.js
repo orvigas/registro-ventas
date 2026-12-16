@@ -1,40 +1,97 @@
-import { sb, fmtMXN } from './supabase.js';
+import { sb, fmtMXN, getLocalDateISO, resolveMetodoPagoId } from './supabase.js';
 import { openTicketPreview } from './ticket.js';
 import { requireAdminPin } from './auth-pin.js';
 import { startTrace } from './logger.js';
+import { getActiveTurnoCaja } from './caja.js';
+import { openPayModalForOrder, buildVentasRows } from './pos.js';
 
-export async function addItemToComanda({ fecha, turno_id, mesa_id, mesaNombre, producto_id, producto_custom, cantidad, precio_unitario_mxn }) {
+export async function addOrderToComanda({
+  fecha,
+  turno_id,
+  turno_caja_id = null,
+  mesa_id,
+  mesaNombre,
+  ordenNotas = '',
+  items = [],
+}) {
   if (!sb) return { error: { message: 'Sin conexión a Supabase' } };
   const mesaIdNum = Number(mesa_id) || 1;
+  const isParaLlevar = mesaIdNum === 1 || /para llevar/i.test(mesaNombre || '');
+  const cajaId = turno_caja_id ?? (getActiveTurnoCaja()?.id || null);
 
-  const { data: existentes } = await sb
-    .from('comandas')
-    .select('id')
-    .eq('fecha', fecha)
-    .eq('mesa_id', mesaIdNum)
-    .in('estado_id', [1, 2, 3])
-    .order('id', { ascending: false })
-    .limit(1);
+  let comanda_id = null;
 
-  let comanda_id = existentes && existentes.length > 0 ? existentes[0].id : null;
+  if (!isParaLlevar) {
+    let q = sb
+      .from('comandas')
+      .select('id,notas')
+      .eq('fecha', fecha)
+      .eq('mesa_id', mesaIdNum)
+      .in('estado_id', [1, 2, 3])
+      .order('id', { ascending: false })
+      .limit(1);
+    if (cajaId) q = q.or(`turno_caja_id.eq.${cajaId},turno_caja_id.is.null`);
+    const { data: existentes } = await q;
+    if (existentes && existentes.length > 0) {
+      comanda_id = existentes[0].id;
+      if (ordenNotas) {
+        const prevNota = existentes[0].notas || mesaNombre;
+        const nextNota = prevNota.includes(ordenNotas) ? prevNota : `${prevNota} | ${ordenNotas}`;
+        await sb.from('comandas').update({ notas: nextNota }).eq('id', comanda_id);
+      }
+    }
+  }
 
   if (!comanda_id) {
+    const notaComanda = ordenNotas ? `${mesaNombre} | ${ordenNotas}` : mesaNombre;
     const { data: nueva, error: errCom } = await sb
       .from('comandas')
-      .insert([{ fecha, turno_id, mesa_id: mesaIdNum, estado_id: 1, notas: mesaNombre }])
+      .insert([{
+        fecha,
+        turno_id,
+        turno_caja_id: cajaId,
+        mesa_id: mesaIdNum,
+        estado_id: 1,
+        notas: notaComanda,
+      }])
       .select('id')
       .single();
     if (errCom) return { error: errCom };
     comanda_id = nueva.id;
   }
 
-  return sb.from('comanda_items').insert([{
+  const rows = items.map((it) => ({
     comanda_id,
-    producto_id,
-    producto_custom,
-    cantidad,
-    precio_unitario_mxn,
-  }]);
+    producto_id: it.producto_id || null,
+    producto_custom: it.producto_custom || null,
+    cantidad: it.cantidad,
+    precio_unitario_mxn: it.precio_unitario_mxn,
+    notas: it.notas || null,
+  }));
+
+  return sb.from('comanda_items').insert(rows);
+}
+
+export async function addItemToComanda({
+  fecha,
+  turno_id,
+  turno_caja_id = null,
+  mesa_id,
+  mesaNombre,
+  producto_id,
+  producto_custom,
+  cantidad,
+  precio_unitario_mxn,
+  notas = null,
+}) {
+  return addOrderToComanda({
+    fecha,
+    turno_id,
+    turno_caja_id,
+    mesa_id,
+    mesaNombre,
+    items: [{ producto_id, producto_custom, cantidad, precio_unitario_mxn, notas }],
+  });
 }
 
 export async function loadComandasAbiertas(onPaid) {
@@ -42,12 +99,22 @@ export async function loadComandasAbiertas(onPaid) {
   const list = document.getElementById('comandasList');
   if (!sec || !list || !sb) return;
 
+  const turnoCaja = getActiveTurnoCaja();
+  const hoy = getLocalDateISO();
+  let comQuery = sb
+    .from('comandas')
+    .select('id,fecha,turno_id,turno_caja_id,notas,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn,notas)')
+    .in('estado_id', [1, 2, 3])
+    .order('id', { ascending: true });
+
+  if (turnoCaja) {
+    comQuery = comQuery.or(`turno_caja_id.eq.${turnoCaja.id},and(turno_caja_id.is.null,fecha.eq.${turnoCaja.fecha})`);
+  } else {
+    comQuery = comQuery.eq('fecha', hoy);
+  }
+
   const [{ data, error }, { data: prods }] = await Promise.all([
-    sb
-      .from('comandas')
-      .select('id,fecha,turno_id,mesas(nombre),estados_comanda(nombre),comanda_items(id,producto_id,producto_custom,cantidad,precio_unitario_mxn,subtotal_mxn)')
-      .in('estado_id', [1, 2, 3])
-      .order('id', { ascending: true }),
+    comQuery,
     sb.from('catalogo_productos').select('id,nombre'),
   ]);
   const prodMap = new Map((prods || []).map((p) => [Number(p.id), p.nombre]));
@@ -67,10 +134,13 @@ export async function loadComandasAbiertas(onPaid) {
       unidades: it.cantidad,
       precio: Number(it.precio_unitario_mxn),
       total: Number(it.subtotal_mxn),
+      notas: it.notas || '',
     }));
     const total = items.reduce((s, i) => s + i.total, 0);
     const mesa = c.mesas ? c.mesas.nombre : 'Para llevar';
     const estado = c.estados_comanda ? c.estados_comanda.nombre : 'Abierta';
+    const rawNota = String(c.notas || '');
+    const ordenNotas = rawNota.includes('|') ? rawNota.split('|').slice(1).join('|').trim() : '';
 
     const card = document.createElement('div');
     card.className = 'comanda-card';
@@ -79,8 +149,11 @@ export async function loadComandasAbiertas(onPaid) {
         <strong>#${c.id} — ${mesa}</strong>
         <span class="badge-estado">${estado}</span>
       </div>
+      ${ordenNotas ? `<small style="color:var(--muted);font-style:italic;">Nota: ${ordenNotas}</small>` : ''}
       <ul class="comanda-items">
-        ${items.map((i) => `<li style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${i.unidades}x ${i.producto}">${i.unidades}x ${i.producto}</span><span style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;">${fmtMXN(i.total)}<button type="button" class="btn-del-item" data-item-id="${i.id}" title="Eliminar producto" aria-label="Eliminar ${i.producto}" style="border: none; background: transparent; color: var(--md-sys-color-error, #ba1a1a); cursor: pointer; padding: 2px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;"><span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">delete</span></button></span></li>`).join('')}
+        ${items.length === 0
+          ? '<li style="color:var(--muted);">Cuenta sin productos</li>'
+          : items.map((i) => `<li style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${i.unidades}x ${i.producto}${i.notas ? ` (${i.notas})` : ''}">${i.unidades}x ${i.producto}${i.notas ? ` <em style="opacity:.75;">(${i.notas})</em>` : ''}</span><span style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;">${fmtMXN(i.total)}<button type="button" class="btn-del-item" data-item-id="${i.id}" title="Eliminar producto" aria-label="Eliminar ${i.producto}" style="border: none; background: transparent; color: var(--md-sys-color-error, #ba1a1a); cursor: pointer; padding: 2px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;"><span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">delete</span></button></span></li>`).join('')}
       </ul>
       <div class="comanda-foot">
         <strong>Total: ${fmtMXN(total)}</strong>
@@ -92,30 +165,45 @@ export async function loadComandasAbiertas(onPaid) {
     act.style.cssText = 'display:flex;justify-content:center;align-items:center;gap:0.4rem;flex-wrap:wrap;';
     card.querySelectorAll('.btn-del-item').forEach((btn) => {
       btn.onclick = async () => {
-        const trace = startTrace('comandas', 'eliminar_producto', `comanda=#${c.id}, item=${btn.dataset.itemId}`);
-        const ok = await requireAdminPin(window.__currentRole);
-        if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
-        const itemId = Number(btn.dataset.itemId);
-        const { error: delErr } = await sb.from('comanda_items').delete().eq('id', itemId);
-        if (delErr) {
-          trace.fail(delErr, 'delete_comanda_items');
-          return window.alert(`Error al eliminar producto: ${delErr.message}`);
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const trace = startTrace('comandas', 'eliminar_producto', `comanda=#${c.id}, item=${btn.dataset.itemId}`);
+          const ok = await requireAdminPin(window.__currentRole);
+          if (!ok) return trace.fail('Autorización denegada', 'pin_admin');
+          const itemId = Number(btn.dataset.itemId);
+          const { error: delErr } = await sb.from('comanda_items').delete().eq('id', itemId);
+          if (delErr) {
+            trace.fail(delErr, 'delete_comanda_items');
+            return window.alert(`Error al eliminar producto: ${delErr.message}`);
+          }
+          trace.ok(`Item #${itemId} eliminado de comanda #${c.id}`);
+          loadComandasAbiertas(onPaid);
+        } finally {
+          btn.disabled = false;
         }
-        trace.ok(`Item #${itemId} eliminado de comanda #${c.id}`);
-        loadComandasAbiertas(onPaid);
       };
     });
-function createActionButton({ className, title, icon, onClick }) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = className;
-  btn.title = title;
-  btn.setAttribute('aria-label', title);
-  btn.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
-  btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">${icon}</span>`;
-  btn.onclick = onClick;
-  return btn;
-}
+
+    function createActionButton({ className, title, icon, onClick }) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = className;
+      btn.title = title;
+      btn.setAttribute('aria-label', title);
+      btn.style.cssText = 'min-width:38px;min-height:38px;padding:0.35rem 0.55rem;display:inline-flex;align-items:center;justify-content:center;';
+      btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">${icon}</span>`;
+      btn.onclick = async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await onClick();
+        } finally {
+          btn.disabled = false;
+        }
+      };
+      return btn;
+    }
 
     const btnCocina = createActionButton({
       className: 'btn-row',
@@ -133,12 +221,14 @@ function createActionButton({ className, title, icon, onClick }) {
       title: 'Ver ticket',
       icon: 'receipt_long',
       onClick: () => openTicketPreview({
+        folio: `C-${c.id}`,
         fecha: c.fecha,
         turno: c.turno_id === 1 ? 'Fin de semana' : 'Martes a Viernes',
         mesa,
         items,
         total,
         metodo: 'Por cobrar',
+        ordenNotas,
       }),
     });
 
@@ -146,37 +236,74 @@ function createActionButton({ className, title, icon, onClick }) {
       className: 'btn-row ok',
       title: 'Cobrar cuenta',
       icon: 'payments',
-      onClick: async () => {
-        const trace = startTrace('comandas', 'cobrar_comanda', `comanda=#${c.id}, total=${total}`);
-        const metodoEl = document.getElementById('vMetodo');
-        const metodoNombre = metodoEl ? metodoEl.value : 'Efectivo';
-        const metodo_pago_id = metodoNombre === 'Transferencia' ? 2 : 1;
-        const ventasRows = items.map((i) => ({
-          fecha: c.fecha,
-          turno_id: c.turno_id,
-          producto_id: i.producto_id,
-          producto_custom: i.producto_custom,
-          unidades_vendidas: i.unidades,
-          precio_venta_mxn: i.precio,
-          costo_empaque_unitario_mxn: 4,
-          metodo_pago_id,
-          notas: `${mesa} | Comanda #${c.id}`,
-        }));
-        if (ventasRows.length > 0) {
-          const { error: insErr } = await sb.from('ventas_turno').insert(ventasRows);
-          if (insErr) {
-            trace.fail(insErr, 'insert_ventas_turno');
-            return window.alert(`Error al registrar venta: ${insErr.message}`);
-          }
+      onClick: () => {
+        if (items.length === 0 || total <= 0) {
+          const msg = 'No puedes cobrar una cuenta vacía ($0.00). Agrega productos o cancélala.';
+          if (typeof window.showToast === 'function') window.showToast(msg, 'error');
+          else window.alert(msg);
+          return;
         }
-        const { error: payErr } = await sb.from('comandas').update({ estado_id: 4, metodo_pago_id }).eq('id', c.id);
-        if (payErr) {
-          trace.fail(payErr, 'update_comandas_cobrar');
-          return window.alert(`Error al cobrar comanda: ${payErr.message}`);
-        }
-        trace.ok(`Comanda #${c.id} cobrada (${metodoNombre})`);
-        loadComandasAbiertas(onPaid);
-        if (onPaid) onPaid();
+        openPayModalForOrder({
+          total,
+          initialMetodo: 'Efectivo',
+          onConfirm: async ({ metodo, recibido, cambio }) => {
+            const trace = startTrace('comandas', 'cobrar_comanda', `comanda=#${c.id}, total=${total}, metodo=${metodo}`);
+            const metodo_pago_id = resolveMetodoPagoId(metodo);
+            const cajaId = c.turno_caja_id || (getActiveTurnoCaja()?.id || null);
+            const tipo = /para llevar/i.test(mesa) ? 'Para Llevar' : 'Comer Aquí';
+            const ventasRows = buildVentasRows({
+              items,
+              fecha: c.fecha,
+              turno_id: c.turno_id,
+              turno_caja_id: cajaId,
+              tipo,
+              mesa,
+              metodo_pago_id,
+              orderNota: [ordenNotas, `Comanda #${c.id}`].filter(Boolean).join(' | '),
+              empaqueUnit: 4,
+            });
+
+            const { error: insErr } = await sb.from('ventas_turno').insert(ventasRows);
+            if (insErr) {
+              trace.fail(insErr, 'insert_ventas_turno');
+              window.alert(`Error al registrar venta: ${insErr.message}`);
+              return false;
+            }
+            const { error: payErr } = await sb
+              .from('comandas')
+              .update({ estado_id: 4, metodo_pago_id, turno_caja_id: cajaId })
+              .eq('id', c.id);
+            if (payErr) {
+              trace.fail(payErr, 'update_comandas_cobrar');
+              window.alert(`Error al cobrar comanda: ${payErr.message}`);
+              return false;
+            }
+            trace.ok(`Comanda #${c.id} cobrada (${metodo})`);
+
+            const toast = document.getElementById('posToast');
+            if (toast) {
+              toast.innerHTML = `Comanda #${c.id} cobrada (${fmtMXN(total)}) <button type="button" id="toastPrintBtn" class="btn-row" style="margin-left:8px;">Imprimir Ticket</button>`;
+              toast.style.display = 'flex';
+              document.getElementById('toastPrintBtn').onclick = () => openTicketPreview({
+                folio: `C-${c.id}`,
+                fecha: c.fecha,
+                turno: c.turno_id === 1 ? 'Fin de semana (8:00-15:00)' : 'Martes a Viernes',
+                mesa,
+                items,
+                total,
+                metodo,
+                recibido,
+                cambio,
+                ordenNotas,
+              });
+              setTimeout(() => { toast.style.display = 'none'; }, 6000);
+            }
+
+            loadComandasAbiertas(onPaid);
+            if (onPaid) onPaid();
+            return true;
+          },
+        });
       },
     });
 

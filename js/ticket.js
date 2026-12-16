@@ -3,8 +3,34 @@ import { fmtMXN } from './supabase.js';
 let lastTicketData = null;
 let btDevice = null;
 let btCharacteristic = null;
+let usbPort = null;
 
-async function svgToEscPosRaster(src, size = 160) {
+const CP850_MAP = {
+  '\u00a0': 0x20,
+  'á': 0xa0, 'é': 0x82, 'í': 0xa1, 'ó': 0xa2, 'ú': 0xa3, 'ü': 0x81, 'ñ': 0xa4,
+  'Á': 0xb5, 'É': 0x90, 'Í': 0xd6, 'Ó': 0xe0, 'Ú': 0xe9, 'Ü': 0x9a, 'Ñ': 0xa5,
+  '¿': 0xa8, '¡': 0xad, '°': 0xf8,
+};
+
+export function encodeEscPosCP850(str) {
+  const s = String(str || '');
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    const code = ch.charCodeAt(0);
+    if (code < 0x80) {
+      out[i] = code;
+    } else if (CP850_MAP[ch] !== undefined) {
+      out[i] = CP850_MAP[ch];
+    } else {
+      const ascii = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      out[i] = ascii ? ascii.charCodeAt(0) & 0x7f : 0x3f;
+    }
+  }
+  return out;
+}
+
+async function svgToEscPosRaster(src, size = 96) {
   try {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -43,33 +69,55 @@ async function svgToEscPosRaster(src, size = 160) {
   }
 }
 
-async function buildEscPosTicket(data) {
+export async function buildEscPosTicket(data, paperSize = '58mm') {
   const esc = (arr) => String.fromCharCode(...arr);
-  const clean = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const logoBytes = await svgToEscPosRaster('assets/icons/logo-lineart.svg', 160);
-  const textBytes = new TextEncoder().encode([
-    esc([0x1b, 0x40]),
+  const lineW = paperSize === '80mm' ? 42 : 32;
+  const sep = `${'-'.repeat(lineW)}\n`;
+  const logoBytes = await svgToEscPosRaster('assets/icons/logo-lineart.svg', 96);
+
+  const lines = [
+    esc([0x1b, 0x40, 0x1b, 0x74, 0x02]), // Init + CP850
     esc([0x1b, 0x61, 0x01]),
-    'BIRRIERIA EL MUNECO\n',
-    'Autentica Birria de Res\n',
-    '--------------------------------\n',
+    'BIRRIERÍA EL MUÑECO\n',
+    'Auténtica Birria de Res\n',
+    sep,
     esc([0x1b, 0x61, 0x00]),
-    `Fecha: ${clean(data.fecha)}\n`,
-    `Turno: ${clean(data.turno)}\n`,
-    `Mesa: ${clean(data.mesa || 'Para llevar')}\n`,
-    `Pago: ${clean(data.metodo)}\n`,
-    '--------------------------------\n',
-    ...data.lista.map((i) => `${i.unidades}x ${clean(i.producto)}\n  ${fmtMXN(i.precio)} c/u  ${fmtMXN(i.total)}\n`),
-    '--------------------------------\n',
+  ];
+  if (data.folio) lines.push(`Folio: ${data.folio}\n`);
+  lines.push(
+    `Fecha: ${data.fecha}\n`,
+    `Turno: ${data.turno}\n`,
+    `Mesa: ${data.mesa || 'Para llevar'}\n`,
+    `Pago: ${data.metodo}\n`
+  );
+  if (data.ordenNotas) lines.push(`Nota: ${data.ordenNotas}\n`);
+  lines.push(sep);
+
+  (data.lista || []).forEach((i) => {
+    lines.push(`${i.unidades}x ${i.producto}\n`);
+    if (i.notas) lines.push(`   (${i.notas})\n`);
+    lines.push(`  ${fmtMXN(i.precio)} c/u  ${fmtMXN(i.total)}\n`);
+  });
+
+  lines.push(
+    sep,
     esc([0x1b, 0x45, 0x01]),
     `TOTAL: ${fmtMXN(data.total)}\n`,
-    esc([0x1b, 0x45, 0x00]),
+    esc([0x1b, 0x45, 0x00])
+  );
+  if (data.metodo === 'Efectivo' && Number.isFinite(Number(data.recibido))) {
+    lines.push(`Recibido: ${fmtMXN(data.recibido)}\n`);
+    lines.push(`Cambio: ${fmtMXN(Math.max(0, Number(data.cambio) || 0))}\n`);
+  }
+  lines.push(
     esc([0x1b, 0x61, 0x01]),
-    '\nGracias por su preferencia!\n\n\n\n',
-    esc([0x1d, 0x56, 0x00]),
-  ].join(''));
+    '\n¡Gracias por su preferencia!\n\n\n\n',
+    esc([0x1d, 0x56, 0x00])
+  );
+
+  const textBytes = encodeEscPosCP850(lines.join(''));
   if (logoBytes.length === 0) return textBytes;
-  const initCenter = new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x01]);
+  const initCenter = new Uint8Array([0x1b, 0x40, 0x1b, 0x74, 0x02, 0x1b, 0x61, 0x01]);
   const out = new Uint8Array(initCenter.length + logoBytes.length + 1 + textBytes.length);
   out.set(initCenter, 0);
   out.set(logoBytes, initCenter.length);
@@ -100,25 +148,70 @@ async function getWritableCharacteristic() {
   throw new Error('No se encontró característica de escritura ESC/POS.');
 }
 
-async function printViaBluetooth(data) {
+async function printViaBluetooth(data, paperSize = '58mm') {
   try {
+    if (!navigator.bluetooth) throw new Error('Web Bluetooth no está disponible en este navegador.');
     const char = await getWritableCharacteristic();
-    const bytes = await buildEscPosTicket(data);
-    for (let i = 0; i < bytes.length; i += 20) {
-      const chunk = bytes.slice(i, i + 20);
-      if (char.properties.writeWithoutResponse) await char.writeValueWithoutResponse(chunk);
-      else await char.writeValue(chunk);
-      await new Promise((r) => setTimeout(r, 15));
+    const bytes = await buildEscPosTicket(data, paperSize);
+    const chunkSize = char.properties.write ? 64 : 20;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const chunk = bytes.slice(i, i + chunkSize);
+      if (char.properties.write) await char.writeValue(chunk);
+      else await char.writeValueWithoutResponse(chunk);
+      await new Promise((r) => setTimeout(r, 20));
     }
+    if (typeof window.showToast === 'function') window.showToast('Ticket enviado por Bluetooth.', 'ok');
   } catch (err) {
     btCharacteristic = null;
     if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect();
-    if (err && err.name === 'NotFoundError') return window.print();
-    window.alert(`Error Bluetooth: ${err.message}`);
+    if (err && err.name !== 'NotFoundError' && typeof window.showToast === 'function') {
+      window.showToast(`Bluetooth no disponible (${err.message}). Abriendo impresión del sistema...`, 'info');
+    }
+    window.print();
   }
 }
 
-export function openTicketPreview({ fecha, turno, mesa, producto, unidades, precio, total, metodo, items }) {
+async function printViaUsbSerial(data, paperSize = '58mm') {
+  try {
+    if (!('serial' in navigator)) throw new Error('WebSerial no está disponible en este navegador.');
+    if (!usbPort) {
+      usbPort = await navigator.serial.requestPort();
+      await usbPort.open({ baudRate: 9600 });
+    } else if (!usbPort.writable) {
+      await usbPort.open({ baudRate: 9600 });
+    }
+    const writer = usbPort.writable.getWriter();
+    try {
+      const bytes = await buildEscPosTicket(data, paperSize);
+      await writer.write(bytes);
+    } finally {
+      writer.releaseLock();
+    }
+    if (typeof window.showToast === 'function') window.showToast('Ticket enviado por USB Serial.', 'ok');
+  } catch (err) {
+    usbPort = null;
+    if (err && err.name !== 'NotFoundError' && typeof window.showToast === 'function') {
+      window.showToast(`USB Serial no disponible (${err.message}). Abriendo impresión del sistema...`, 'info');
+    }
+    window.print();
+  }
+}
+
+export function openTicketPreview({
+  folio = '',
+  fecha,
+  turno,
+  mesa,
+  producto,
+  unidades,
+  precio,
+  total,
+  metodo,
+  recibido = null,
+  cambio = null,
+  ordenNotas = '',
+  items,
+}) {
   const modal = document.getElementById('ticketModal');
   const body = document.getElementById('ticketContent');
   const sizeSel = document.getElementById('ticketSize');
@@ -126,7 +219,7 @@ export function openTicketPreview({ fecha, turno, mesa, producto, unidades, prec
   if (!modal || !body || !paper) return;
 
   const applySize = () => {
-    const sz = sizeSel ? sizeSel.value : '80mm';
+    const sz = sizeSel ? sizeSel.value : '58mm';
     paper.style.width = sz === '58mm' ? '58mm' : sz === '80mm' ? '80mm' : '100%';
   };
 
@@ -135,8 +228,15 @@ export function openTicketPreview({ fecha, turno, mesa, producto, unidades, prec
 
   const lista = items && items.length > 0
     ? items
-    : [{ producto, unidades, precio, total }];
-  lastTicketData = { fecha, turno, mesa, total, metodo, lista };
+    : [{ producto, unidades, precio, total, notas: '' }];
+  lastTicketData = { folio, fecha, turno, mesa, total, metodo, recibido, cambio, ordenNotas, lista };
+
+  const pagoExtra = metodo === 'Efectivo' && recibido !== null && Number.isFinite(Number(recibido))
+    ? `
+      <div class="t-row"><span>Recibido</span><span>${fmtMXN(Number(recibido))}</span></div>
+      <div class="t-row"><span>Cambio</span><strong>${fmtMXN(Math.max(0, Number(cambio) || 0))}</strong></div>
+    `
+    : '';
 
   body.innerHTML = `
     <div class="t-center">
@@ -146,20 +246,24 @@ export function openTicketPreview({ fecha, turno, mesa, producto, unidades, prec
       <div class="t-line">--------------------------------</div>
     </div>
     <div class="t-meta">
+      ${folio ? `<div>Folio: <strong>${folio}</strong></div>` : ''}
       <div>Fecha: ${fecha}</div>
       <div>Turno: ${turno}</div>
       <div>Mesa: ${mesa || 'Para llevar'}</div>
       <div>Pago: ${metodo}</div>
+      ${ordenNotas ? `<div>Nota: ${ordenNotas}</div>` : ''}
     </div>
     <div class="t-line">--------------------------------</div>
     ${lista.map((i) => `
       <div class="t-item">
         <div>${i.unidades}x ${i.producto}</div>
+        ${i.notas ? `<div style="font-size:10px;opacity:0.85;">  Nota: ${i.notas}</div>` : ''}
         <div class="t-row"><span>${fmtMXN(i.precio)} c/u</span><strong>${fmtMXN(i.total)}</strong></div>
       </div>
     `).join('')}
     <div class="t-line">--------------------------------</div>
     <div class="t-row t-total"><span>TOTAL</span><strong>${fmtMXN(total)}</strong></div>
+    ${pagoExtra}
     <div class="t-center t-foot">¡Gracias por su preferencia!</div>
   `;
 
@@ -170,12 +274,31 @@ export function initTicketModal() {
   const modal = document.getElementById('ticketModal');
   const closeBtn = document.getElementById('ticketCloseBtn');
   const printBtn = document.getElementById('ticketPrintBtn');
+  const sizeSel = document.getElementById('ticketSize');
+  const protoSel = document.getElementById('ticketProtocol');
   if (closeBtn && modal) closeBtn.onclick = () => { modal.style.display = 'none'; };
   if (printBtn) {
-    printBtn.onclick = () => {
-      const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-      if (isMobile && navigator.bluetooth && lastTicketData) return printViaBluetooth(lastTicketData);
-      window.print();
+    printBtn.onclick = async () => {
+      if (printBtn.disabled) return;
+      const sz = sizeSel ? sizeSel.value : '58mm';
+      const proto = protoSel ? protoSel.value : 'auto';
+      if (proto === 'system' || !lastTicketData) {
+        return window.print();
+      }
+      printBtn.disabled = true;
+      try {
+        if (proto === 'bluetooth') {
+          return await printViaBluetooth(lastTicketData, sz);
+        }
+        if (proto === 'usb') {
+          return await printViaUsbSerial(lastTicketData, sz);
+        }
+        const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+        if (isMobile && navigator.bluetooth) return await printViaBluetooth(lastTicketData, sz);
+        return window.print();
+      } finally {
+        printBtn.disabled = false;
+      }
     };
   }
 }

@@ -1,4 +1,4 @@
-import { sb, fmtMXN, toWeekly, parseCSV } from './supabase.js';
+import { sb, fmtMXN, toWeekly, parseCSV, getWeekRangeISO } from './supabase.js';
 
 export async function updateKPIs() {
   try {
@@ -54,13 +54,7 @@ export async function updateKPIs() {
     const peFill = document.getElementById('peFill');
     if (sb && peText && peFill) {
       const now = new Date();
-      const day = now.getDay() === 0 ? 7 : now.getDay();
-      const monday = new Date(now);
-      monday.setDate(now.getDate() - day + 1);
-      const sunday = new Date(monday);
-      sunday.setDate(monday.getDate() + 6);
-      const mondayIso = monday.toISOString().split('T')[0];
-      const sundayIso = sunday.toISOString().split('T')[0];
+      const { mondayIso, sundayIso } = getWeekRangeISO(now);
 
       const { data: weekSales } = await sb
         .from('ventas_turno')

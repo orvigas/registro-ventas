@@ -185,6 +185,15 @@
       </div>
       <div id="cajaActiveBox" style="display: none; flex-direction: column; gap: 0.9rem;">
         <strong id="cajaStatusText" style="color: var(--md-sys-color-success); font-size: 0.9rem;">Turno abierto</strong>
+        <div id="cajaArqueoBox" class="caja-arqueo-grid" aria-label="Arqueo de caja en vivo">
+          <div class="caja-arqueo-item"><span>Fondo inicial</span><strong id="arqFondo">$0.00</strong></div>
+          <div class="caja-arqueo-item"><span>Ventas Efectivo</span><strong id="arqEfectivo">$0.00</strong></div>
+          <div class="caja-arqueo-item"><span>Ventas Tarjeta</span><strong id="arqTarjeta">$0.00</strong></div>
+          <div class="caja-arqueo-item"><span>Transferencias</span><strong id="arqTransferencia">$0.00</strong></div>
+          <div class="caja-arqueo-item"><span>Gastos Turno</span><strong id="arqGastos">$0.00</strong></div>
+          <div class="caja-arqueo-item highlight"><span>Efectivo Esperado</span><strong id="arqEsperado">$0.00</strong></div>
+          <div class="caja-arqueo-item" id="arqDiferenciaWrap"><span>Diferencia cierre</span><strong id="arqDiferencia">—</strong></div>
+        </div>
         <div style="border-top: 1px solid var(--md-sys-color-outline-variant, #dfdbd4); padding-top: 0.75rem;">
           <h4 style="margin: 0 0 0.5rem 0; font-size: 0.85rem; color: var(--on-surface, #181c1a);">Registrar gasto del turno</h4>
           <div class="caja-row" style="align-items: flex-end;">
@@ -256,6 +265,10 @@
             <button type="button" class="pos-pay-card pay-met-btn active" data-metodo="Efectivo">
               <span class="material-symbols-outlined" aria-hidden="true">payments</span>
               <span>Efectivo</span>
+            </button>
+            <button type="button" class="pos-pay-card pay-met-btn" data-metodo="Tarjeta">
+              <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
+              <span>Tarjeta</span>
             </button>
             <button type="button" class="pos-pay-card pay-met-btn" data-metodo="Transferencia">
               <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
@@ -331,6 +344,7 @@
         <label>Método de pago
           <select id="vMetodo" required>
             <option value="Efectivo">Efectivo</option>
+            <option value="Tarjeta">Tarjeta</option>
             <option value="Transferencia">Transferencia</option>
           </select>
         </label>
@@ -559,7 +573,7 @@
         </div>
         <div id="payShortcuts" class="quick-sales"></div>
         <label class="pay-label">Monto Recibido ($)
-          <input type="number" id="payRecibido" step="0.01" min="0" class="pay-input">
+          <input type="text" inputmode="decimal" id="payRecibido" class="pay-input" autocomplete="off">
         </label>
         <div id="payKeypad" class="pay-keypad">
           <button type="button" class="btn-pad" data-k="1">1</button>
