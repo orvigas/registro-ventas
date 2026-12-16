@@ -2,14 +2,20 @@ import { sb } from './supabase.js';
 
 let cachedUser = null;
 
+export function clearLoggerCache() {
+  cachedUser = null;
+}
+
 async function getActor() {
-  if (cachedUser) return cachedUser;
   if (!sb) return { id: null, email: 'anon' };
   const { data: { session } } = await sb.auth.getSession();
   if (session && session.user) {
-    cachedUser = { id: session.user.id, email: session.user.email || 'sin-email' };
+    if (!cachedUser || cachedUser.id !== session.user.id) {
+      cachedUser = { id: session.user.id, email: session.user.email || 'sin-email' };
+    }
     return cachedUser;
   }
+  cachedUser = null;
   return { id: null, email: 'anon' };
 }
 

@@ -23,12 +23,12 @@ Deno.serve(async (req) => {
 
     const { data: perfil } = await supabaseAdmin
       .from('perfiles_usuarios')
-      .select('rol')
+      .select('rol,activo')
       .eq('id', user.id)
       .single();
 
-    if (!perfil || perfil.rol !== 'administrador') {
-      return new Response(JSON.stringify({ error: 'Solo administradores' }), { status: 403, headers: corsHeaders });
+    if (!perfil || perfil.activo !== true || perfil.rol !== 'administrador') {
+      return new Response(JSON.stringify({ error: 'Solo administradores activos' }), { status: 403, headers: corsHeaders });
     }
 
     const body = await req.json();

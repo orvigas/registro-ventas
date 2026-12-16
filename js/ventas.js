@@ -146,21 +146,53 @@ function updateCuadre() {
   }
 }
 
+export function parseVentaNota(notaStr) {
+  const parts = String(notaStr || '').split('|').map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 0) return { tipo: '', mesaLabel: 'Para llevar', ordenNotas: '' };
+  let tipo = '';
+  let mesaLabel = 'Para llevar';
+  let noteStart = 1;
+  if (/^Para Llevar$/i.test(parts[0])) {
+    tipo = 'Para Llevar';
+    mesaLabel = 'Para llevar';
+    noteStart = parts[1] && /^Para llevar$/i.test(parts[1]) ? 2 : 1;
+  } else if (/^Comer Aquí$/i.test(parts[0])) {
+    tipo = 'Comer Aquí';
+    mesaLabel = parts[1] || 'Comer Aquí';
+    noteStart = 2;
+  } else {
+    mesaLabel = parts[0];
+    noteStart = 1;
+  }
+  const extraNotas = parts.slice(noteStart).filter((p) => !/^Comanda #\d+$/i.test(p));
+  return {
+    tipo,
+    mesaLabel,
+    ordenNotas: [...new Set(extraNotas)].join(' | '),
+  };
+}
+
+let ventasLoadSeq = 0;
+
 export async function loadVentasDiaView(onUpdated) {
   const statusMsg = document.getElementById('statusMsg');
   const thead = document.querySelector('#dataTable thead');
   const tbody = document.querySelector('#dataTable tbody');
   const diaFiltro = document.getElementById('diaFiltro');
-  const fechaSel = diaFiltro ? diaFiltro.value : getLocalDateISO();
+  if (diaFiltro && !diaFiltro.value) diaFiltro.value = getLocalDateISO();
+  const fechaSel = (diaFiltro && diaFiltro.value) ? diaFiltro.value : getLocalDateISO();
 
   statusMsg.textContent = 'Cargando ventas del día...';
   if (!sb) return;
+  const seq = ++ventasLoadSeq;
 
   const { data, error } = await sb
     .from('ventas_turno')
     .select('id,fecha,turnos(nombre),catalogo_productos(nombre),producto_custom,unidades_vendidas,precio_venta_mxn,ingreso_bruto_mxn,costo_empaque_unitario_mxn,metodos_pago(nombre),notas')
     .eq('fecha', fechaSel)
     .order('id', { ascending: true });
+
+  if (seq !== ventasLoadSeq) return;
 
   if (error || !data) {
     statusMsg.textContent = 'Error cargando ventas del día.';
@@ -212,8 +244,8 @@ export async function loadVentasDiaView(onUpdated) {
     const nota = String(row[8] || '');
     const comMatch = nota.match(/Comanda #(\d+)/i);
     if (comMatch) return `comanda:${comMatch[1]}`;
-    const prefix = nota.split('|').slice(0, 2).map((s) => s.trim()).join('|');
-    return `${row[0]}|${row[1]}|${row[7]}|${prefix}`;
+    const parsed = parseVentaNota(nota);
+    return `${row[0]}|${row[1]}|${row[7]}|${parsed.tipo}|${parsed.mesaLabel}`;
   };
 
   let groupSeq = 0;
@@ -286,10 +318,11 @@ export async function loadVentasDiaView(onUpdated) {
       const orderTotal = items.reduce((s, it) => s + it.total, 0);
       const comMatch = String(row[8] || '').match(/Comanda #(\d+)/i);
       const folio = comMatch ? `C-${comMatch[1]}` : `V-${orderRows[0].id}`;
-      const mesaParts = String(row[8] || '').split('|').map((s) => s.trim()).filter(Boolean);
-      const mesaLabel = mesaParts.find((p) => !/^(Comer Aquí|Para Llevar)$/i.test(p)) || mesaParts[0] || 'Para llevar';
-      const extraNotas = mesaParts.filter((p) => p !== mesaLabel && !/^(Comer Aquí|Para Llevar)$/i.test(p) && !/^Comanda #\d+$/i.test(p));
-      const ordenNotas = [...new Set(extraNotas)].join(' | ');
+      const { mesaLabel } = parseVentaNota(row[8]);
+      const allNotas = orderRows
+        .map((m) => parseVentaNota(m.row[8]).ordenNotas)
+        .filter(Boolean);
+      const ordenNotas = [...new Set(allNotas)].join(' | ');
       openTicketPreview({
         folio,
         fecha: row[0],
@@ -307,7 +340,11 @@ export async function loadVentasDiaView(onUpdated) {
   });
 }
 
+let ventasFormInitialized = false;
+
 export function initVentasForm(onUpdated) {
+  if (ventasFormInitialized) return;
+  ventasFormInitialized = true;
   const vFecha = document.getElementById('vFecha');
   const vTurno = document.getElementById('vTurno');
   const vCategoria = document.getElementById('vCategoria');

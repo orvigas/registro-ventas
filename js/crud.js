@@ -59,6 +59,9 @@ export function setEditingCrudId(id) {
 }
 
 export function renderCrudForm(tableName, rowData = null) {
+  if (!rowData || tableName !== currentCrudTable) {
+    editingCrudId = null;
+  }
   const crudSection = document.getElementById('crudSection');
   const crudTitle = document.getElementById('crudTitle');
   const crudForm = document.getElementById('crudForm');

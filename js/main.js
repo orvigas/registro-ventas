@@ -4,9 +4,10 @@ import { renderProductosSelect, loadCatalogo, loadMesasSelect, loadVentasDiaView
 import { loadComandasAbiertas } from './comandas.js';
 import { initPos, renderPosMesas } from './pos.js';
 import { loadConfigForm, loadMesasDropdown, initMesasUnified } from './config.js';
-import { refreshTurnoCaja, initCajaHandlers, setActiveVentasAccordion } from './caja.js';
+import { refreshTurnoCaja, initCajaHandlers, setActiveVentasAccordion, resetCajaState } from './caja.js';
 import { loadAuditLogs, initLogsHandlers } from './logs.js';
 import { initUsersAdmin, loadUsersDropdown } from './users-admin.js';
+import { clearLoggerCache } from './logger.js';
 
 const tabs = document.querySelectorAll('.tabs .tab');
 const searchInput = document.getElementById('searchInput');
@@ -117,9 +118,22 @@ function renderTable(headers, rows) {
       btnD.style.marginLeft = '0.35rem';
       btnD.textContent = 'Eliminar';
       btnD.onclick = async () => {
-        await sb.from(crudTable).delete().eq('id', id);
-        loadCSV(activeFilePath);
-        updateKPIs();
+        if (btnD.disabled) return;
+        if (!window.confirm(`¿Eliminar el registro #${id} de ${crudTable}?`)) return;
+        btnD.disabled = true;
+        try {
+          const { error } = await sb.from(crudTable).delete().eq('id', id);
+          if (error) {
+            if (typeof window.showToast === 'function') window.showToast(`Error al eliminar: ${error.message}`, 'error');
+            else window.alert(`Error al eliminar: ${error.message}`);
+            return;
+          }
+          if (typeof window.showToast === 'function') window.showToast('Registro eliminado.', 'ok');
+          loadCSV(activeFilePath);
+          updateKPIs();
+        } finally {
+          btnD.disabled = false;
+        }
       };
       tdAct.append(btnE, btnD);
       tr.appendChild(tdAct);
@@ -165,20 +179,28 @@ async function syncDateFilter(tableName, dateCol) {
   }
 }
 
+let csvLoadSeq = 0;
+
 async function loadCSV(filePath) {
   if (!filePath) return;
+  const seq = ++csvLoadSeq;
   activeFilePath = filePath;
   statusMsg.textContent = `Cargando ${filePath}...`;
   const tableName = FILE_TO_TABLE[filePath];
   const dateCol = DATE_COL_BY_TABLE[tableName];
   if (tableDateFilter) tableDateFilter.style.display = dateCol ? 'inline-block' : 'none';
-  if (dateCol) await syncDateFilter(tableName, dateCol);
-  else if (dateChips) dateChips.style.display = 'none';
+  if (dateCol) {
+    await syncDateFilter(tableName, dateCol);
+    if (seq !== csvLoadSeq) return;
+  } else if (dateChips) {
+    dateChips.style.display = 'none';
+  }
 
   if (sb && tableName) {
     let query = sb.from(tableName).select('*').order('id', { ascending: true });
     if (dateCol && tableDateFilter && tableDateFilter.value) query = query.eq(dateCol, tableDateFilter.value);
     const { data, error } = await query;
+    if (seq !== csvLoadSeq) return;
     if (!error && data) {
       if (data.length === 0) {
         currentHeaders = [];
@@ -201,6 +223,7 @@ async function loadCSV(filePath) {
     }
   }
   const res = await fetch(filePath);
+  if (seq !== csvLoadSeq) return;
   if (!res.ok) {
     currentHeaders = [];
     currentRows = [];
@@ -324,8 +347,13 @@ const exportAllBtn = document.getElementById('exportAllBtn');
 if (exportFilteredBtn) {
   exportFilteredBtn.addEventListener('click', () => {
     const tableName = FILE_TO_TABLE[activeFilePath] || 'datos';
-    const q = searchInput.value.toLowerCase();
-    const filtered = currentRows.filter((row) => !q || row.some((cell) => cell.toLowerCase().includes(q)));
+    const q = searchInput.value.trim().toLowerCase();
+    const qQuick = (document.getElementById('tableQuickSearch')?.value || '').trim().toLowerCase();
+    const filtered = currentRows.filter((row) => {
+      const matchMain = !q || row.some((cell) => cell.toLowerCase().includes(q));
+      const matchQuick = !qQuick || row.some((cell) => cell.toLowerCase().includes(qQuick));
+      return matchMain && matchQuick;
+    });
     downloadRowsAsCsv(`${tableName}_filtrado.csv`, currentHeaders, filtered);
   });
 }
@@ -348,11 +376,17 @@ const logoutBtn = document.getElementById('logoutBtn');
 const loginForm = document.getElementById('loginForm');
 const loginMsg = document.getElementById('loginMsg');
 
+let listenersInitialized = false;
+
 async function initSession() {
   if (!sb) return;
   const { data: { session } } = await sb.auth.getSession();
   const headerNavWrap = document.getElementById('headerNavWrap');
   if (!session) {
+    resetCajaState();
+    clearLoggerCache();
+    currentRole = 'operador';
+    window.__currentRole = 'operador';
     if (loginSection) loginSection.style.display = 'flex';
     if (appMain) appMain.style.display = 'none';
     if (userBar) userBar.style.display = 'none';
@@ -360,9 +394,33 @@ async function initSession() {
     return;
   }
 
-  const { data: perfil } = await sb.from('perfiles_usuarios').select('nombre,rol').eq('id', session.user.id).maybeSingle();
-  const rol = perfil ? perfil.rol : (session.user.email === 'orvigas@gmail.com' ? 'administrador' : 'operador');
-  const nombre = perfil ? perfil.nombre : session.user.email;
+  const { data: perfil, error: perfilErr } = await sb
+    .from('perfiles_usuarios')
+    .select('nombre,rol,activo')
+    .eq('id', session.user.id)
+    .maybeSingle();
+
+  if (perfilErr || !perfil || perfil.activo === false) {
+    await sb.auth.signOut();
+    resetCajaState();
+    clearLoggerCache();
+    currentRole = 'operador';
+    window.__currentRole = 'operador';
+    if (loginSection) loginSection.style.display = 'flex';
+    if (appMain) appMain.style.display = 'none';
+    if (userBar) userBar.style.display = 'none';
+    if (headerNavWrap) headerNavWrap.style.display = 'none';
+    if (loginMsg) {
+      loginMsg.textContent = perfil && perfil.activo === false
+        ? 'Tu usuario ha sido desactivado. Contacta al administrador.'
+        : 'Tu cuenta no tiene un perfil activo asignado. Contacta al administrador.';
+      loginMsg.className = 'form-msg error';
+    }
+    return;
+  }
+
+  const rol = perfil.rol;
+  const nombre = perfil.nombre || session.user.email;
   currentRole = rol;
   window.__currentRole = rol;
 
@@ -388,22 +446,31 @@ async function initSession() {
     });
   }
 
-  initCarneCalc();
-  initVentasForm(updateKPIs);
-  initMesasUnified();
-  initCajaHandlers(() => {
-    loadComandasAbiertas(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
-    loadVentasDiaView(updateKPIs);
-    updateKPIs();
-  });
-  initLogsHandlers();
-  initUsersAdmin(() => loadCSV('datos/perfiles_usuarios.csv'));
-  initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
-  document.querySelectorAll('.acc-toggle[data-acc-target]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setActiveVentasAccordion(btn.dataset.accTarget);
+  if (!listenersInitialized) {
+    listenersInitialized = true;
+    initCarneCalc();
+    initVentasForm(updateKPIs);
+    initMesasUnified();
+    initCajaHandlers(() => {
+      loadComandasAbiertas(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
+      loadVentasDiaView(updateKPIs);
+      updateKPIs();
     });
-  });
+    initLogsHandlers();
+    initUsersAdmin(() => loadCSV('datos/perfiles_usuarios.csv'));
+    initPos(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
+    document.querySelectorAll('.acc-toggle[data-acc-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setActiveVentasAccordion(btn.dataset.accTarget);
+        if (btn.dataset.accTarget === 'dataTableSection') {
+          const activeTab = document.querySelector('.tab.active');
+          if (activeTab && activeTab.dataset.view === 'ventas-dia') {
+            loadVentasDiaView(updateKPIs);
+          }
+        }
+      });
+    });
+  }
   renderProductosSelect();
   loadMetodosPago();
   loadCatalogo();
@@ -427,6 +494,7 @@ if (loginForm) {
         return;
       }
       if (loginMsg) loginMsg.textContent = '';
+      clearLoggerCache();
       await initSession();
     } catch (err) {
       if (loginMsg) { loginMsg.textContent = `Error: ${err.message}`; loginMsg.className = 'form-msg error'; }
@@ -436,6 +504,8 @@ if (loginForm) {
 
 if (logoutBtn) {
   logoutBtn.addEventListener('click', async () => {
+    clearLoggerCache();
+    resetCajaState();
     await sb.auth.signOut();
     initSession();
   });
@@ -445,6 +515,12 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   });
+}
+
+function isNetworkFlushError(err) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  const msg = String(err?.message || err || '');
+  return /fetch|network|failed to fetch|timeout|connection/i.test(msg);
 }
 
 let isFlushingOffline = false;
@@ -465,6 +541,50 @@ async function flushOfflineQueue() {
       localStorage.removeItem(OFFLINE_QUEUE_KEY);
       if (typeof window.showToast === 'function') {
         window.showToast(`Sincronizadas ${queue.length} venta(s) pendiente(s).`, 'ok');
+      }
+      loadVentasDiaView(updateKPIs);
+      loadComandasAbiertas(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });
+      refreshTurnoCaja();
+      updateKPIs();
+      return;
+    }
+
+    if (isNetworkFlushError(error)) return;
+
+    const remaining = [];
+    const failed = [];
+    let synced = 0;
+    for (const row of queue) {
+      try {
+        const { error: rowErr } = await sb.from('ventas_turno').insert([row]);
+        if (!rowErr) {
+          synced += 1;
+        } else if (isNetworkFlushError(rowErr)) {
+          remaining.push(row);
+        } else {
+          failed.push({ row, error: rowErr.message });
+        }
+      } catch (e) {
+        if (isNetworkFlushError(e)) remaining.push(row);
+        else failed.push({ row, error: e.message });
+      }
+    }
+
+    if (remaining.length > 0) localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+    else localStorage.removeItem(OFFLINE_QUEUE_KEY);
+
+    if (failed.length > 0) {
+      try {
+        const prevFailed = JSON.parse(localStorage.getItem('birria_offline_failed') || '[]');
+        localStorage.setItem('birria_offline_failed', JSON.stringify([...prevFailed, ...failed]));
+      } catch (_) {}
+      if (typeof window.showToast === 'function') {
+        window.showToast(`${failed.length} venta(s) offline con error fueron aisladas para revisión.`, 'error');
+      }
+    }
+    if (synced > 0) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Sincronizadas ${synced} venta(s) pendiente(s).`, 'ok');
       }
       loadVentasDiaView(updateKPIs);
       loadComandasAbiertas(() => { loadVentasDiaView(updateKPIs); updateKPIs(); });

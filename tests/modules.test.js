@@ -10,9 +10,9 @@ globalThis.document = {
 };
 globalThis.localStorage = { getItem: () => '[]', setItem: () => {}, removeItem: () => {} };
 
-const { getLocalDateISO, getWeekRangeISO, resolveMetodoPagoId } = await import('../js/supabase.js');
+const { getLocalDateISO, getWeekRangeISO, resolveMetodoPagoId, escapeHTML } = await import('../js/supabase.js');
 const { CRUD_SCHEMAS, getCrudState, setEditingCrudId } = await import('../js/crud.js');
-const { getCatalogoProductos, OFFLINE_QUEUE_KEY } = await import('../js/ventas.js');
+const { getCatalogoProductos, OFFLINE_QUEUE_KEY, parseVentaNota } = await import('../js/ventas.js');
 const {
   setPosTurno,
   renderPosCatalog,
@@ -21,9 +21,11 @@ const {
   applyKeypadKey,
   buildVentasRows,
 } = await import('../js/pos.js');
-const { getActiveTurnoCaja, calcArqueo, validateCajaClose } = await import('../js/caja.js');
+const { getActiveTurnoCaja, calcArqueo, validateCajaClose, validateCajaOpenFondo, resetCajaState } = await import('../js/caja.js');
 const { requireAdminPin } = await import('../js/auth-pin.js');
 const { openTicketPreview, initTicketModal, encodeEscPosCP850, buildEscPosTicket } = await import('../js/ticket.js');
+const { calcPuntoEquilibrio, DEFAULT_MARGEN_PONDERADO } = await import('../js/kpis.js');
+const { clearLoggerCache } = await import('../js/logger.js');
 
 test('crud.js exporta esquemas validos para insumos, gastos, mermas, promociones y mesas', () => {
   assert.ok(CRUD_SCHEMAS.insumos.length >= 8);
@@ -202,4 +204,53 @@ test('encodeEscPosCP850 y buildEscPosTicket codifican caracteres espanoles en CP
   assert.equal(ticketBytes[2], 0x1b);
   assert.equal(ticketBytes[3], 0x74);
   assert.equal(ticketBytes[4], 0x02);
+});
+
+test('escapeHTML sanitiza caracteres peligrosos contra XSS', () => {
+  assert.equal(escapeHTML('<img src=x onerror="alert(1)">'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
+  assert.equal(escapeHTML("Taco's & Birria"), 'Taco&#39;s &amp; Birria');
+  assert.equal(escapeHTML(null), '');
+});
+
+test('validateCajaOpenFondo rechaza negativos/NaN y acepta vacio o >= 0', () => {
+  assert.equal(validateCajaOpenFondo('-50').valid, false);
+  assert.equal(validateCajaOpenFondo('abc').valid, false);
+  assert.equal(validateCajaOpenFondo('').valid, true);
+  assert.equal(validateCajaOpenFondo('').fondo, 0);
+  assert.equal(validateCajaOpenFondo('500').valid, true);
+  assert.equal(validateCajaOpenFondo('500').fondo, 500);
+});
+
+test('resetCajaState limpia activeTurnoCaja sin errores', () => {
+  assert.doesNotThrow(() => resetCajaState());
+  assert.equal(getActiveTurnoCaja(), null);
+});
+
+test('parseVentaNota separa tipo, mesa y notas sin confundir Para Llevar con nota', () => {
+  assert.deepEqual(parseVentaNota('Para Llevar | Sin cebolla'), {
+    tipo: 'Para Llevar',
+    mesaLabel: 'Para llevar',
+    ordenNotas: 'Sin cebolla',
+  });
+  assert.deepEqual(parseVentaNota('Para Llevar | Para llevar | Bien dorados'), {
+    tipo: 'Para Llevar',
+    mesaLabel: 'Para llevar',
+    ordenNotas: 'Bien dorados',
+  });
+  assert.deepEqual(parseVentaNota('Comer Aquí | Mesa 3 | Sin cilantro | Comanda #12'), {
+    tipo: 'Comer Aquí',
+    mesaLabel: 'Mesa 3',
+    ordenNotas: 'Sin cilantro',
+  });
+});
+
+test('calcPuntoEquilibrio parametriza margen ponderado manteniendo fallback 0.4167', () => {
+  assert.equal(DEFAULT_MARGEN_PONDERADO, 0.4167);
+  assert.ok(Math.abs(calcPuntoEquilibrio(5242.31) - 5242.31 / 0.4167) < 0.01);
+  assert.equal(calcPuntoEquilibrio(5000, 0.5), 10000);
+  assert.ok(Math.abs(calcPuntoEquilibrio(5000, -1) - 5000 / 0.4167) < 0.01);
+});
+
+test('clearLoggerCache se ejecuta sin errores', () => {
+  assert.doesNotThrow(() => clearLoggerCache());
 });

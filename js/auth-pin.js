@@ -16,12 +16,22 @@ function promptAdminCredentials() {
   modal.showModal();
   emailInp.focus();
   return new Promise((resolve) => {
+    let settled = false;
     const cleanup = (val) => {
-      modal.close();
+      if (settled) return;
+      settled = true;
+      cancelBtn.onclick = null;
+      confirmBtn.onclick = null;
+      modal.oncancel = null;
+      if (modal.open) modal.close();
       resolve(val);
     };
     cancelBtn.onclick = () => cleanup(null);
     confirmBtn.onclick = () => cleanup({ email: emailInp.value.trim(), pin: pinInp.value.trim() });
+    modal.oncancel = (e) => {
+      e.preventDefault();
+      cleanup(null);
+    };
   });
 }
 
@@ -48,6 +58,7 @@ export async function requireAdminPin(currentRole) {
     .eq('rol', 'administrador')
     .ilike('email', creds.email)
     .eq('pin_admin', creds.pin)
+    .eq('activo', true)
     .limit(1);
   if (error || !data || data.length === 0) return failPin('Correo o PIN incorrecto. Operación cancelada.');
   return true;

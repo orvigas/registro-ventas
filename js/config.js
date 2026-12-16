@@ -24,11 +24,25 @@ export async function loadConfigForm() {
 
   form.onsubmit = async (e) => {
     e.preventDefault();
+    const merma = Number(document.getElementById('cfgMerma').value);
+    const empaque = Number(document.getElementById('cfgEmpaque').value);
+    const fondo = Number(document.getElementById('cfgFondo').value);
+    const sueldo = Number(document.getElementById('cfgSueldo').value);
+    if (
+      !Number.isFinite(merma) || merma < 0 || merma >= 100
+      || !Number.isFinite(empaque) || empaque < 0
+      || !Number.isFinite(fondo) || fondo < 0
+      || !Number.isFinite(sueldo) || sueldo < 0
+    ) {
+      msg.textContent = 'Todos los valores numéricos deben ser válidos y >= 0 (merma < 100%).';
+      msg.className = 'form-msg error';
+      return;
+    }
     const updates = [
-      { clave: 'merma_carne_pct', valor: document.getElementById('cfgMerma').value },
-      { clave: 'costo_empaque_mxn', valor: document.getElementById('cfgEmpaque').value },
-      { clave: 'fondo_caja_inicial_mxn', valor: document.getElementById('cfgFondo').value },
-      { clave: 'meta_sueldo_dueno_sem_mxn', valor: document.getElementById('cfgSueldo').value },
+      { clave: 'merma_carne_pct', valor: String(merma) },
+      { clave: 'costo_empaque_mxn', valor: String(empaque) },
+      { clave: 'fondo_caja_inicial_mxn', valor: String(fondo) },
+      { clave: 'meta_sueldo_dueno_sem_mxn', valor: String(sueldo) },
     ];
     const { error: upErr } = await sb.from('configuracion').upsert(updates, { onConflict: 'clave' });
     if (upErr) {
@@ -36,9 +50,7 @@ export async function loadConfigForm() {
       msg.className = 'form-msg error';
       return;
     }
-    if (cFondo) cFondo.value = document.getElementById('cfgFondo').value;
-    renderPosMesas();
-    loadMesasSelect();
+    if (cFondo) cFondo.value = String(fondo);
     msg.textContent = 'Configuración guardada en Supabase.';
     msg.className = 'form-msg ok';
   };
@@ -67,22 +79,24 @@ export function initMesasUnified() {
   const subBtn = document.getElementById('mesaSubmitBtn');
   const msg = document.getElementById('mesaMsg');
 
+  const applySelectedMesa = ({ clearMsg = true } = {}) => {
+    const m = cachedMesas.find((x) => String(x.id) === sel.value);
+    if (!m) {
+      form.reset();
+      document.getElementById('muCapacidad').value = '4';
+      if (delBtn) delBtn.style.display = 'none';
+      if (subBtn) subBtn.textContent = 'Crear Mesa';
+    } else {
+      document.getElementById('muNombre').value = m.nombre;
+      document.getElementById('muCapacidad').value = String(m.capacidad);
+      if (delBtn) delBtn.style.display = 'inline-block';
+      if (subBtn) subBtn.textContent = 'Guardar Cambios';
+    }
+    if (clearMsg && msg) msg.textContent = '';
+  };
+
   if (sel) {
-    sel.onchange = () => {
-      const m = cachedMesas.find((x) => String(x.id) === sel.value);
-      if (!m) {
-        form.reset();
-        document.getElementById('muCapacidad').value = '4';
-        if (delBtn) delBtn.style.display = 'none';
-        if (subBtn) subBtn.textContent = 'Crear Mesa';
-      } else {
-        document.getElementById('muNombre').value = m.nombre;
-        document.getElementById('muCapacidad').value = String(m.capacidad);
-        if (delBtn) delBtn.style.display = 'inline-block';
-        if (subBtn) subBtn.textContent = 'Guardar Cambios';
-      }
-      if (msg) msg.textContent = '';
-    };
+    sel.onchange = () => applySelectedMesa({ clearMsg: true });
   }
 
   if (delBtn) {
@@ -99,7 +113,7 @@ export function initMesasUnified() {
       msg.className = 'form-msg ok';
       await loadMesasDropdown();
       sel.value = '';
-      sel.onchange();
+      applySelectedMesa({ clearMsg: false });
       renderPosMesas();
       loadMesasSelect();
     };
@@ -123,7 +137,7 @@ export function initMesasUnified() {
       msg.className = 'form-msg ok';
       await loadMesasDropdown();
       sel.value = '';
-      sel.onchange();
+      applySelectedMesa({ clearMsg: false });
       renderPosMesas();
       loadMesasSelect();
     };

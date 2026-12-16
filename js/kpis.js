@@ -1,6 +1,14 @@
-import { sb, fmtMXN, toWeekly, parseCSV, getWeekRangeISO } from './supabase.js';
+import { sb, fmtMXN, toWeekly, parseCSV, getWeekRangeISO, escapeHTML } from './supabase.js';
 
-export async function updateKPIs() {
+export const DEFAULT_MARGEN_PONDERADO = 0.4167;
+
+export function calcPuntoEquilibrio(fijosSem, margenPonderado = DEFAULT_MARGEN_PONDERADO) {
+  const m = Number(margenPonderado);
+  const ratio = Number.isFinite(m) && m > 0 && m <= 1 ? m : DEFAULT_MARGEN_PONDERADO;
+  return (Number(fijosSem) || 0) / ratio;
+}
+
+export async function updateKPIs(margenPonderado = null) {
   try {
     let gastosRows = [];
     let insumosRows = [];
@@ -39,7 +47,7 @@ export async function updateKPIs() {
     });
     const gastosSem = fijosSem + variablesSem;
 
-    const pe = fijosSem / 0.4167;
+    let pe = calcPuntoEquilibrio(fijosSem, margenPonderado ?? DEFAULT_MARGEN_PONDERADO);
     document.getElementById('kpiFijos').textContent = fmtMXN(fijosSem);
     document.getElementById('kpiFijosNote').textContent = 'Calculado en vivo';
     document.getElementById('kpiPE').textContent = fmtMXN(pe);
@@ -63,6 +71,17 @@ export async function updateKPIs() {
         .lte('fecha', sundayIso);
 
       const ventaSem = (weekSales || []).reduce((s, r) => s + (Number(r.ingreso_bruto_mxn) || 0), 0);
+      if (margenPonderado == null && ventaSem > 0) {
+        const margenSem = (weekSales || []).reduce((s, r) => {
+          const nom = r.producto_custom || (r.catalogo_productos ? r.catalogo_productos.nombre : '');
+          const ing = Number(r.ingreso_bruto_mxn) || 0;
+          const factor = /molote/i.test(nom) ? 0.40 : 0.55;
+          return s + ing * factor;
+        }, 0);
+        const dynamicMargen = margenSem / ventaSem;
+        pe = calcPuntoEquilibrio(fijosSem, dynamicMargen);
+        document.getElementById('kpiPE').textContent = fmtMXN(pe);
+      }
       const pct = pe > 0 ? Math.min(100, (ventaSem / pe) * 100) : 0;
       peFill.style.width = `${pct.toFixed(1)}%`;
       peFill.classList.toggle('ok', ventaSem >= pe);
@@ -108,7 +127,7 @@ export async function updateKPIs() {
         });
         const top = Object.entries(porProd).sort((a, b) => b[1] - a[1]).slice(0, 5);
         topBody.innerHTML = top.length
-          ? `<ol class="top-list">${top.map(([n, g]) => `<li><strong>${n}</strong>: ~${fmtMXN(g)} libres</li>`).join('')}</ol>`
+          ? `<ol class="top-list">${top.map(([n, g]) => `<li><strong>${escapeHTML(n)}</strong>: ~${fmtMXN(g)} libres</li>`).join('')}</ol>`
           : 'Sin ventas registradas esta semana.';
       }
     }
@@ -117,10 +136,13 @@ export async function updateKPIs() {
   }
 }
 
+let carneCalcInitialized = false;
 export function initCarneCalc() {
+  if (carneCalcInitialized) return;
   const sel = document.getElementById('tipoSemanaSelect');
   const body = document.getElementById('carneCalcBody');
   if (!sel || !body) return;
+  carneCalcInitialized = true;
   sel.addEventListener('change', () => {
     body.innerHTML = sel.value === 'quincena'
       ? '<strong>14 kg crudos</strong> (~201 piezas de 40g) — Inversión aprox: <strong>$2,366.00</strong>.'

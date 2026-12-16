@@ -1,4 +1,4 @@
-import { sb, fmtMXN, getLocalDateISO, resolveMetodoPagoId } from './supabase.js';
+import { sb, fmtMXN, getLocalDateISO, resolveMetodoPagoId, escapeHTML } from './supabase.js';
 import { getCatalogoProductos, OFFLINE_QUEUE_KEY } from './ventas.js';
 import { addOrderToComanda, loadComandasAbiertas } from './comandas.js';
 import { openTicketPreview } from './ticket.js';
@@ -12,6 +12,16 @@ let posCat = 'Alimentos';
 let posSearch = '';
 let posMetodo = 'Efectivo';
 let posMesa = { id: 2, nombre: 'Mesa 1' };
+
+function isPosLocked() {
+  const pw = typeof document !== 'undefined' ? document.getElementById('posWorkspace') : null;
+  if (pw && pw.classList.contains('pos-locked')) return true;
+  const turnoCaja = getActiveTurnoCaja();
+  if (turnoCaja && typeof window !== 'undefined' && window.__currentRole !== 'administrador' && turnoCaja.bloqueado_por_admin) {
+    return true;
+  }
+  return false;
+}
 
 function calcTotal() {
   return posItems.reduce((s, it) => s + it.precio * it.unidades, 0);
@@ -160,22 +170,24 @@ export function renderPosCatalog(cat = posCat) {
     card.className = `pos-prod-card${qty > 0 ? ' in-cart' : ''}`;
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
+    const nombreEsc = escapeHTML(p.nombre);
     card.innerHTML = `
       <div class="pos-prod-head">
-        <span class="pos-prod-name">${p.nombre}</span>
+        <span class="pos-prod-name">${nombreEsc}</span>
         <span class="material-symbols-outlined pos-prod-icon" aria-hidden="true">${icon}</span>
       </div>
       <div class="pos-prod-foot">
         <strong class="pos-prod-price">${fmtMXN(p.precio_mxn)}</strong>
         <div class="pos-prod-qty" aria-label="Cantidad en orden">
-          <button type="button" class="btn-prod-qty btn-prod-minus" aria-label="Restar ${p.nombre}" ${qty === 0 ? 'disabled' : ''}>−</button>
+          <button type="button" class="btn-prod-qty btn-prod-minus" aria-label="Restar ${nombreEsc}" ${qty === 0 ? 'disabled' : ''}>−</button>
           <span class="pos-prod-qty-val">${qty}</span>
-          <button type="button" class="btn-prod-qty btn-prod-plus" aria-label="Sumar ${p.nombre}">+</button>
+          <button type="button" class="btn-prod-qty btn-prod-plus" aria-label="Sumar ${nombreEsc}">+</button>
         </div>
       </div>
     `;
 
     const addOne = () => {
+      if (isPosLocked()) return;
       const item = posItems.find((i) => i.producto === p.nombre);
       if (item) item.unidades += 1;
       else posItems.push({ producto_id: p.id || null, producto: p.nombre, unidades: 1, precio: Number(p.precio_mxn), notas: '' });
@@ -184,6 +196,7 @@ export function renderPosCatalog(cat = posCat) {
     };
 
     const removeOne = () => {
+      if (isPosLocked()) return;
       const idx = posItems.findIndex((i) => i.producto === p.nombre);
       if (idx === -1) return;
       posItems[idx].unidades -= 1;
@@ -241,6 +254,12 @@ function openNotaModal({ title, initialValue, onSave }) {
     onSave(input.value.trim());
     modal.close();
   };
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveBtn.click();
+    }
+  };
 
   modal.showModal();
   input.focus();
@@ -275,9 +294,9 @@ export function renderPosTicket() {
     row.className = 'pos-ticket-row';
     row.innerHTML = `
       <div class="pos-t-info">
-        <strong>${it.producto}</strong>
+        <strong>${escapeHTML(it.producto)}</strong>
         <span>${fmtMXN(it.precio * it.unidades)}</span>
-        ${it.notas ? `<small class="pos-ticket-note">${it.notas}</small>` : ''}
+        ${it.notas ? `<small class="pos-ticket-note">${escapeHTML(it.notas)}</small>` : ''}
       </div>
       <div class="pos-t-qty">
         <button type="button" class="btn-qty btn-nota" aria-label="Nota"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span></button>
@@ -412,12 +431,34 @@ export function openPayModalForOrder({ total, initialMetodo = posMetodo, onConfi
   modal.style.display = 'flex';
 }
 
+let payEscBound = false;
+
 export function initPos(onPaid) {
+  if (!payEscBound && typeof document !== 'undefined' && document.addEventListener) {
+    payEscBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const payModal = document.getElementById('payModal');
+      if (payModal && payModal.style.display !== 'none' && payModal.style.display !== '') {
+        payModal.style.display = 'none';
+      }
+    });
+  }
+
   document.querySelectorAll('.pos-turno-btn').forEach((btn) => {
     btn.onclick = () => {
+      const nextTurno = btn.dataset.turno;
+      if (nextTurno === posTurno) return;
+      if (posItems.length > 0) {
+        const ok = window.confirm('Tienes productos en la orden actual. ¿Deseas cambiar de turno y limpiar el carrito?');
+        if (!ok) return;
+        posItems = [];
+        posOrderNota = '';
+        renderPosTicket();
+      }
       document.querySelectorAll('.pos-turno-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      posTurno = btn.dataset.turno;
+      posTurno = nextTurno;
       renderPosCatalog(posCat);
     };
   });
@@ -443,7 +484,7 @@ export function initPos(onPaid) {
   const guardarBtn = document.getElementById('posGuardarBtn');
   if (guardarBtn) {
     guardarBtn.onclick = async () => {
-      if (posItems.length === 0 || guardarBtn.disabled) return;
+      if (isPosLocked() || posItems.length === 0 || guardarBtn.disabled) return;
       guardarBtn.disabled = true;
       try {
         const fecha = getLocalDateISO();
@@ -487,7 +528,7 @@ export function initPos(onPaid) {
   const cobroBtn = document.getElementById('posCobrarBtn');
   if (cobroBtn) {
     cobroBtn.onclick = () => {
-      if (posItems.length === 0) return;
+      if (isPosLocked() || posItems.length === 0) return;
       const total = calcTotal();
       openPayModalForOrder({
         total,

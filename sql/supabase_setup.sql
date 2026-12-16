@@ -250,7 +250,7 @@ language sql
 security definer
 stable
 as $$
-  select rol from public.perfiles_usuarios where id = auth.uid();
+  select rol from public.perfiles_usuarios where id = auth.uid() and activo = true;
 $$;
 
 drop policy if exists "Ver propio perfil" on public.perfiles_usuarios;
@@ -436,6 +436,10 @@ end $$;
 alter table public.turnos_caja
   add column if not exists bloqueado_por_admin boolean not null default false;
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_turnos_caja_usuario_abierto
+  ON public.turnos_caja (usuario_id)
+  WHERE estado = 'abierto';
+
 -- ============================================================================
 -- 10. VALIDACIÓN DE PIN DE ADMINISTRADOR (RPC SECURITY DEFINER)
 -- ============================================================================
@@ -534,5 +538,123 @@ ALTER TABLE public.promocion_items ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "promocion_items_read_all" ON public.promocion_items;
 CREATE POLICY "promocion_items_read_all" ON public.promocion_items
   FOR SELECT TO authenticated USING (true);
+
+-- ============================================================================
+-- 14. RPCs TRANSACCIONALES PARA COMANDAS (ATOMICIDAD)
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.crear_comanda_con_items(
+  p_fecha DATE,
+  p_turno_id BIGINT,
+  p_turno_caja_id BIGINT,
+  p_mesa_id BIGINT,
+  p_notas TEXT,
+  p_items JSONB
+)
+RETURNS BIGINT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_comanda_id BIGINT;
+  v_item JSONB;
+BEGIN
+  IF public.mi_rol() IS NULL THEN
+    RAISE EXCEPTION 'Acceso denegado: usuario no activo o no autenticado';
+  END IF;
+  IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
+    RAISE EXCEPTION 'La comanda debe tener al menos un producto';
+  END IF;
+
+  INSERT INTO public.comandas (fecha, turno_id, turno_caja_id, mesa_id, estado_id, notas)
+  VALUES (p_fecha, p_turno_id, p_turno_caja_id, p_mesa_id, 1, p_notas)
+  RETURNING id INTO v_comanda_id;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    INSERT INTO public.comanda_items (
+      comanda_id, producto_id, producto_custom, cantidad, precio_unitario_mxn, notas
+    ) VALUES (
+      v_comanda_id,
+      NULLIF(v_item->>'producto_id', '')::BIGINT,
+      NULLIF(v_item->>'producto_custom', ''),
+      (v_item->>'cantidad')::INTEGER,
+      (v_item->>'precio_unitario_mxn')::NUMERIC(10,2),
+      NULLIF(v_item->>'notas', '')
+    );
+  END LOOP;
+
+  RETURN v_comanda_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.cobrar_comanda(
+  p_comanda_id BIGINT,
+  p_metodo_pago_id BIGINT,
+  p_turno_caja_id BIGINT,
+  p_ventas JSONB
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_estado_id BIGINT;
+  v_row JSONB;
+BEGIN
+  IF public.mi_rol() IS NULL THEN
+    RAISE EXCEPTION 'Acceso denegado: usuario no activo o no autenticado';
+  END IF;
+  IF p_ventas IS NULL OR jsonb_array_length(p_ventas) = 0 THEN
+    RAISE EXCEPTION 'La comanda debe tener al menos una venta';
+  END IF;
+
+  SELECT estado_id INTO v_estado_id
+  FROM public.comandas
+  WHERE id = p_comanda_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Comanda #% no encontrada', p_comanda_id;
+  END IF;
+  IF v_estado_id IN (4, 5) THEN
+    RAISE EXCEPTION 'Comanda #% ya fue cobrada o cancelada', p_comanda_id;
+  END IF;
+
+  FOR v_row IN SELECT * FROM jsonb_array_elements(p_ventas)
+  LOOP
+    INSERT INTO public.ventas_turno (
+      fecha, turno_id, turno_caja_id, producto_id, producto_custom,
+      unidades_vendidas, precio_venta_mxn, costo_empaque_unitario_mxn,
+      metodo_pago_id, notas
+    ) VALUES (
+      (v_row->>'fecha')::DATE,
+      (v_row->>'turno_id')::BIGINT,
+      COALESCE(NULLIF(v_row->>'turno_caja_id', '')::BIGINT, p_turno_caja_id),
+      NULLIF(v_row->>'producto_id', '')::BIGINT,
+      NULLIF(v_row->>'producto_custom', ''),
+      (v_row->>'unidades_vendidas')::INTEGER,
+      (v_row->>'precio_venta_mxn')::NUMERIC(10,2),
+      COALESCE(NULLIF(v_row->>'costo_empaque_unitario_mxn', '')::NUMERIC(10,2), 0),
+      COALESCE(NULLIF(v_row->>'metodo_pago_id', '')::BIGINT, p_metodo_pago_id),
+      NULLIF(v_row->>'notas', '')
+    );
+  END LOOP;
+
+  UPDATE public.comandas
+  SET estado_id = 4,
+      metodo_pago_id = p_metodo_pago_id,
+      turno_caja_id = COALESCE(p_turno_caja_id, turno_caja_id)
+  WHERE id = p_comanda_id;
+
+  RETURN TRUE;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.crear_comanda_con_items(DATE, BIGINT, BIGINT, BIGINT, TEXT, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.crear_comanda_con_items(DATE, BIGINT, BIGINT, BIGINT, TEXT, JSONB) TO authenticated;
+REVOKE ALL ON FUNCTION public.cobrar_comanda(BIGINT, BIGINT, BIGINT, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.cobrar_comanda(BIGINT, BIGINT, BIGINT, JSONB) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';

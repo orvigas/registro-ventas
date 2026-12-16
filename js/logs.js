@@ -1,4 +1,4 @@
-import { sb } from './supabase.js';
+import { sb, escapeHTML } from './supabase.js';
 
 export async function loadAuditLogs() {
   const tbody = document.getElementById('logsTableBody');
@@ -32,7 +32,7 @@ export async function loadAuditLogs() {
 
   const { data, error } = await query;
   if (error) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--md-sys-color-error,#ba1a1a);">Error al cargar logs: ${error.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--md-sys-color-error,#ba1a1a);">Error al cargar logs: ${escapeHTML(error.message)}</td></tr>`;
     return;
   }
 
@@ -44,17 +44,19 @@ export async function loadAuditLogs() {
   }
 
   tbody.innerHTML = rows.map((r) => {
-    const dt = new Date(r.created_at).toLocaleString('es-MX');
+    const dt = escapeHTML(new Date(r.created_at).toLocaleString('es-MX'));
     const badgeColor = r.estado === 'error' ? '#ba1a1a' : (r.estado === 'ok' ? '#146c2e' : '#525754');
+    const corr = String(r.correlation_id || '');
+    const detalleEsc = escapeHTML(r.detalle || '');
     return `
       <tr>
         <td style="white-space:nowrap;">${dt}</td>
-        <td>${r.usuario_email || '—'}</td>
-        <td><strong>${r.modulo}</strong> · ${r.accion}</td>
-        <td>${r.paso}</td>
-        <td><span style="color:${badgeColor};font-weight:600;">${r.estado.toUpperCase()}</span></td>
-        <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.detalle || ''}">${r.detalle || '—'}</td>
-        <td><button type="button" class="btn-row logs-corr-btn" data-corr="${r.correlation_id}" title="Filtrar por este correlation_id" style="font-family:monospace;font-size:0.75rem;">${r.correlation_id.slice(0, 8)}…</button></td>
+        <td>${escapeHTML(r.usuario_email || '—')}</td>
+        <td><strong>${escapeHTML(r.modulo)}</strong> · ${escapeHTML(r.accion)}</td>
+        <td>${escapeHTML(r.paso)}</td>
+        <td><span style="color:${badgeColor};font-weight:600;">${escapeHTML(String(r.estado || '').toUpperCase())}</span></td>
+        <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${detalleEsc}">${detalleEsc || '—'}</td>
+        <td><button type="button" class="btn-row logs-corr-btn" data-corr="${escapeHTML(corr)}" title="Filtrar por este correlation_id" style="font-family:monospace;font-size:0.75rem;">${escapeHTML(corr.slice(0, 8))}…</button></td>
       </tr>
     `;
   }).join('');

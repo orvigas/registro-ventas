@@ -1,4 +1,4 @@
-import { sb, fmtMXN, getLocalDateISO } from './supabase.js';
+import { sb, fmtMXN, getLocalDateISO, escapeHTML } from './supabase.js';
 import { setPosTurno } from './pos.js';
 import { requireAdminPin } from './auth-pin.js';
 import { startTrace } from './logger.js';
@@ -9,6 +9,16 @@ let lastTurnoOpenState = null;
 let lastEfectivoEsperado = 0;
 
 const VENTAS_ACCORDION_IDS = ['cajaTurnoSection', 'posWorkspace', 'comandasSection', 'dataTableSection'];
+
+export function validateCajaOpenFondo(rawVal) {
+  const raw = String(rawVal ?? '').trim();
+  if (raw === '') return { valid: true, fondo: 0 };
+  const fondo = Number(raw);
+  if (!Number.isFinite(fondo) || fondo < 0) {
+    return { valid: false, fondo: 0, reason: 'El fondo inicial debe ser un monto válido mayor o igual a $0.00.' };
+  }
+  return { valid: true, fondo };
+}
 
 export function validateCajaClose(rawVal) {
   const raw = String(rawVal ?? '').trim();
@@ -122,6 +132,25 @@ export function getActiveTurnoCaja() {
   return activeTurnoCaja;
 }
 
+export function resetCajaState() {
+  activeTurnoCaja = null;
+  lastLockedForOp = null;
+  lastTurnoOpenState = null;
+  lastEfectivoEsperado = 0;
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.removeItem('adminActiveTurnoId');
+  }
+}
+
+function setSectionLocked(el, locked) {
+  if (!el) return;
+  const isLocked = Boolean(locked);
+  el.classList.toggle('pos-locked', isLocked);
+  el.querySelectorAll(':scope > *:not(.acc-toggle)').forEach((child) => {
+    child.inert = isLocked;
+  });
+}
+
 async function loadGastosTurno(turnoCajaId) {
   const sumEl = document.getElementById('gastosTurnoSummary');
   const listEl = document.getElementById('gastosTurnoList');
@@ -136,7 +165,10 @@ async function loadGastosTurno(turnoCajaId) {
   sumEl.textContent = `Gastos del turno (${rows.length} · ${fmtMXN(total)})`;
   listEl.innerHTML = rows.length === 0
     ? '<li style="color: var(--muted);">Sin gastos registrados en este turno.</li>'
-    : rows.map((r) => `<li style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.concepto}">${r.concepto}</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;"><strong>${fmtMXN(r.monto_mxn)}</strong><button type="button" class="btn-del-gasto" data-gasto-id="${r.id}" title="Eliminar gasto" aria-label="Eliminar ${r.concepto}" style="border:none;background:transparent;color:var(--md-sys-color-error,#ba1a1a);cursor:pointer;padding:2px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;"><span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">delete</span></button></span></li>`).join('');
+    : rows.map((r) => {
+      const cEsc = escapeHTML(r.concepto);
+      return `<li style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${cEsc}">${cEsc}</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;"><strong>${fmtMXN(r.monto_mxn)}</strong><button type="button" class="btn-del-gasto" data-gasto-id="${Number(r.id)}" title="Eliminar gasto" aria-label="Eliminar ${cEsc}" style="border:none;background:transparent;color:var(--md-sys-color-error,#ba1a1a);cursor:pointer;padding:2px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;"><span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">delete</span></button></span></li>`;
+    }).join('');
   listEl.querySelectorAll('.btn-del-gasto').forEach((btn) => {
     btn.onclick = async () => {
       if (btn.disabled) return;
@@ -171,16 +203,28 @@ export async function refreshTurnoCaja() {
   const posWork = document.getElementById('posWorkspace');
   const comandasSec = document.getElementById('comandasSection');
   if (!sec || !sb) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-  const { data: { session } } = await sb.auth.getSession();
+  let session = null;
+  let data = null;
+  try {
+    const { data: sessData, error: sessErr } = await sb.auth.getSession();
+    if (sessErr) return;
+    session = sessData ? sessData.session : null;
+
+    const { data: turnosData, error } = await sb
+      .from('turnos_caja')
+      .select('*')
+      .eq('estado', 'abierto')
+      .order('id', { ascending: false });
+
+    if (error || !turnosData) return;
+    data = turnosData;
+  } catch (_) {
+    return;
+  }
   const myUid = session ? session.user.id : null;
   const isAdmin = window.__currentRole === 'administrador';
-
-  const { data } = await sb
-    .from('turnos_caja')
-    .select('*')
-    .eq('estado', 'abierto')
-    .order('id', { ascending: false });
 
   const openList = (data || []).filter((t) => {
     if (!isAdmin) return t.usuario_id === myUid;
@@ -196,16 +240,20 @@ export async function refreshTurnoCaja() {
     const cajaField = cajaSel.closest('.caja-field');
     if (cajaField) cajaField.style.display = isAdmin ? '' : 'none';
     cajaSel.style.display = isAdmin ? 'inline-block' : 'none';
-    cajaSel.innerHTML = '<option value="">+ Abrir nuevo turno</option>';
-    openList.forEach((t) => {
-      const opt = document.createElement('option');
-      opt.value = String(t.id);
-      const tLabel = t.turno_id === 2 ? 'Martes a Viernes' : 'Fin de semana (8:00-15:00)';
-      opt.textContent = `Turno #${t.id} — ${tLabel} (${fmtMXN(t.fondo_inicial_mxn)})${t.bloqueado_por_admin ? ' [En revisión]' : ''}`;
-      cajaSel.appendChild(opt);
-    });
-    if (prevVal && openList.some((t) => String(t.id) === prevVal)) {
-      cajaSel.value = prevVal;
+    const sig = openList.map((t) => `${t.id}:${t.bloqueado_por_admin ? 1 : 0}:${t.fondo_inicial_mxn}`).join('|');
+    if (cajaSel.dataset.sig !== sig) {
+      cajaSel.dataset.sig = sig;
+      cajaSel.innerHTML = '<option value="">+ Abrir nuevo turno</option>';
+      openList.forEach((t) => {
+        const opt = document.createElement('option');
+        opt.value = String(t.id);
+        const tLabel = t.turno_id === 2 ? 'Martes a Viernes' : 'Fin de semana (8:00-15:00)';
+        opt.textContent = `Turno #${t.id} — ${tLabel} (${fmtMXN(t.fondo_inicial_mxn)})${t.bloqueado_por_admin ? ' [En revisión]' : ''}`;
+        cajaSel.appendChild(opt);
+      });
+      if (prevVal && openList.some((t) => String(t.id) === prevVal)) {
+        cajaSel.value = prevVal;
+      }
     }
     cajaSel.onchange = () => {
       const hasSel = Boolean(cajaSel.value);
@@ -240,17 +288,15 @@ export async function refreshTurnoCaja() {
   if (!activeTurnoCaja) {
     if (openBox) openBox.style.display = 'flex';
     if (activeBox) activeBox.style.display = 'none';
-    if (posWork) posWork.classList.add('pos-locked');
-    if (comandasSec) comandasSec.classList.add('pos-locked');
+    setSectionLocked(posWork, true);
+    setSectionLocked(comandasSec, true);
   } else {
     if (openBox) openBox.style.display = 'none';
     if (activeBox) activeBox.style.display = 'flex';
-    if (posWork) posWork.classList.remove('pos-locked');
-    if (comandasSec) comandasSec.classList.remove('pos-locked');
 
     const lockedForOp = !isAdmin && activeTurnoCaja.bloqueado_por_admin;
-    if (posWork) posWork.classList.toggle('pos-locked', lockedForOp);
-    if (comandasSec) comandasSec.classList.toggle('pos-locked', lockedForOp);
+    setSectionLocked(posWork, lockedForOp);
+    setSectionLocked(comandasSec, lockedForOp);
     ['gastoTurnoConcepto', 'gastoTurnoMonto', 'btnGastoTurno', 'cajaEfectivoCierre', 'btnCerrarCaja'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = Boolean(lockedForOp);
@@ -294,12 +340,21 @@ export function initCajaHandlers(onChanged) {
         const cajaSel = document.getElementById('cajaSelect');
         const selId = cajaSel ? cajaSel.value : '';
         if (selId) {
+          const { data: { session } } = await sb.auth.getSession();
+          const myUid = session ? session.user.id : null;
           const { data } = await sb
             .from('turnos_caja')
             .select('*')
             .eq('id', Number(selId))
             .single();
           if (data) {
+            if (window.__currentRole === 'administrador' && data.usuario_id && data.usuario_id !== myUid && !data.bloqueado_por_admin) {
+              const { error: lockErr } = await sb
+                .from('turnos_caja')
+                .update({ bloqueado_por_admin: true })
+                .eq('id', data.id);
+              if (!lockErr) data.bloqueado_por_admin = true;
+            }
             activeTurnoCaja = data;
             if (window.__currentRole === 'administrador') sessionStorage.setItem('adminActiveTurnoId', String(data.id));
           }
@@ -307,10 +362,29 @@ export function initCajaHandlers(onChanged) {
           if (onChanged) onChanged();
           return;
         }
-        const fondo = Number(document.getElementById('cajaFondoIni').value) || 0;
+        const fondoCheck = validateCajaOpenFondo(document.getElementById('cajaFondoIni').value);
+        if (!fondoCheck.valid) {
+          return window.alert(fondoCheck.reason);
+        }
+        const fondo = fondoCheck.fondo;
         const turno_id = Number(document.getElementById('cajaTurnoSel').value) || 1;
         const { data: { session } } = await sb.auth.getSession();
         const usuario_id = session ? session.user.id : null;
+        if (usuario_id) {
+          const { data: existingOpen } = await sb
+            .from('turnos_caja')
+            .select('*')
+            .eq('usuario_id', usuario_id)
+            .eq('estado', 'abierto')
+            .limit(1);
+          if (existingOpen && existingOpen.length > 0) {
+            activeTurnoCaja = existingOpen[0];
+            if (window.__currentRole === 'administrador') sessionStorage.setItem('adminActiveTurnoId', String(activeTurnoCaja.id));
+            await refreshTurnoCaja();
+            if (onChanged) onChanged();
+            return;
+          }
+        }
         const { data: inserted, error } = await sb.from('turnos_caja').insert([{
           usuario_id,
           fecha: getLocalDateISO(),
@@ -400,7 +474,7 @@ export function initCajaHandlers(onChanged) {
           .from('comandas')
           .select('id', { count: 'exact', head: true })
           .in('estado_id', [1, 2, 3])
-          .or(`turno_caja_id.eq.${activeTurnoCaja.id},and(turno_caja_id.is.null,fecha.eq.${activeTurnoCaja.fecha})`);
+          .or(`turno_caja_id.eq.${activeTurnoCaja.id},and(turno_caja_id.is.null,fecha.eq.${activeTurnoCaja.fecha},turno_id.eq.${activeTurnoCaja.turno_id})`);
         if (errOpen) {
           return window.alert(`No se pudo verificar si hay cuentas abiertas: ${errOpen.message}`);
         }

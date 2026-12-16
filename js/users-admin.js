@@ -32,36 +32,45 @@ export function initUsersAdmin() {
   const myPassForm = document.getElementById('myPassForm');
   const myPassMsg = document.getElementById('myPassMsg');
 
+  const applySelectedUser = ({ clearMsg = true } = {}) => {
+    const u = cachedUsers.find((x) => x.id === sel.value);
+    if (!u) {
+      form.reset();
+      document.getElementById('nuEmail').disabled = false;
+      passInp.required = true;
+      if (passHint) passHint.textContent = '(mín. 6)';
+      if (delBtn) delBtn.style.display = 'none';
+      if (subBtn) subBtn.textContent = 'Crear Usuario';
+    } else {
+      document.getElementById('nuNombre').value = u.nombre || '';
+      document.getElementById('nuEmail').value = u.email || '';
+      document.getElementById('nuEmail').disabled = true;
+      document.getElementById('nuRol').value = u.rol || 'operador';
+      document.getElementById('nuPin').value = u.pin_admin || '';
+      passInp.value = '';
+      passInp.required = false;
+      if (passHint) passHint.textContent = '(opcional)';
+      if (delBtn) delBtn.style.display = 'inline-block';
+      if (subBtn) subBtn.textContent = 'Guardar Cambios';
+    }
+    if (clearMsg && msg) msg.textContent = '';
+  };
+
   if (sel) {
-    sel.onchange = () => {
-      const u = cachedUsers.find((x) => x.id === sel.value);
-      if (!u) {
-        form.reset();
-        document.getElementById('nuEmail').disabled = false;
-        passInp.required = true;
-        if (passHint) passHint.textContent = '(mín. 6)';
-        if (delBtn) delBtn.style.display = 'none';
-        if (subBtn) subBtn.textContent = 'Crear Usuario';
-      } else {
-        document.getElementById('nuNombre').value = u.nombre || '';
-        document.getElementById('nuEmail').value = u.email || '';
-        document.getElementById('nuEmail').disabled = true;
-        document.getElementById('nuRol').value = u.rol || 'operador';
-        document.getElementById('nuPin').value = u.pin_admin || '';
-        passInp.value = '';
-        passInp.required = false;
-        if (passHint) passHint.textContent = '(opcional)';
-        if (delBtn) delBtn.style.display = 'inline-block';
-        if (subBtn) subBtn.textContent = 'Guardar Cambios';
-      }
-      if (msg) msg.textContent = '';
-    };
+    sel.onchange = () => applySelectedUser({ clearMsg: true });
   }
 
   if (delBtn) {
     delBtn.onclick = async () => {
       const uid = sel ? sel.value : '';
       if (!uid || !sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user && session.user.id === uid) {
+        msg.textContent = 'No puedes desactivar tu propio usuario activo.';
+        msg.className = 'form-msg error';
+        return;
+      }
+      if (!window.confirm('¿Confirmas desactivar este usuario? No podrá iniciar sesión.')) return;
       const { error } = await sb.from('perfiles_usuarios').update({ activo: false }).eq('id', uid);
       if (error) {
         msg.textContent = `Error: ${error.message}`;
@@ -72,7 +81,7 @@ export function initUsersAdmin() {
       msg.className = 'form-msg ok';
       await loadUsersDropdown();
       sel.value = '';
-      sel.onchange();
+      applySelectedUser({ clearMsg: false });
     };
   }
 
@@ -113,16 +122,21 @@ export function initUsersAdmin() {
           return;
         }
         if (password) {
-          await sb.functions.invoke('admin-users', {
+          const { data: passData, error: passErr } = await sb.functions.invoke('admin-users', {
             body: { action: 'updatePassword', userId: uid, password },
           });
+          if (passErr || (passData && passData.error)) {
+            msg.textContent = `Perfil actualizado, pero error al cambiar contraseña: ${(passData && passData.error) || passErr.message}`;
+            msg.className = 'form-msg error';
+            return;
+          }
         }
         msg.textContent = 'Usuario actualizado correctamente.';
       }
       msg.className = 'form-msg ok';
       await loadUsersDropdown();
       sel.value = '';
-      sel.onchange();
+      applySelectedUser({ clearMsg: false });
     };
   }
 

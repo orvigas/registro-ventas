@@ -1,4 +1,4 @@
-import { fmtMXN } from './supabase.js';
+import { fmtMXN, escapeHTML } from './supabase.js';
 
 let lastTicketData = null;
 let btDevice = null;
@@ -246,18 +246,18 @@ export function openTicketPreview({
       <div class="t-line">--------------------------------</div>
     </div>
     <div class="t-meta">
-      ${folio ? `<div>Folio: <strong>${folio}</strong></div>` : ''}
-      <div>Fecha: ${fecha}</div>
-      <div>Turno: ${turno}</div>
-      <div>Mesa: ${mesa || 'Para llevar'}</div>
-      <div>Pago: ${metodo}</div>
-      ${ordenNotas ? `<div>Nota: ${ordenNotas}</div>` : ''}
+      ${folio ? `<div>Folio: <strong>${escapeHTML(folio)}</strong></div>` : ''}
+      <div>Fecha: ${escapeHTML(fecha)}</div>
+      <div>Turno: ${escapeHTML(turno)}</div>
+      <div>Mesa: ${escapeHTML(mesa || 'Para llevar')}</div>
+      <div>Pago: ${escapeHTML(metodo)}</div>
+      ${ordenNotas ? `<div>Nota: ${escapeHTML(ordenNotas)}</div>` : ''}
     </div>
     <div class="t-line">--------------------------------</div>
     ${lista.map((i) => `
       <div class="t-item">
-        <div>${i.unidades}x ${i.producto}</div>
-        ${i.notas ? `<div style="font-size:10px;opacity:0.85;">  Nota: ${i.notas}</div>` : ''}
+        <div>${Number(i.unidades) || 0}x ${escapeHTML(i.producto)}</div>
+        ${i.notas ? `<div style="font-size:10px;opacity:0.85;">  Nota: ${escapeHTML(i.notas)}</div>` : ''}
         <div class="t-row"><span>${fmtMXN(i.precio)} c/u</span><strong>${fmtMXN(i.total)}</strong></div>
       </div>
     `).join('')}
@@ -270,6 +270,8 @@ export function openTicketPreview({
   modal.style.display = 'flex';
 }
 
+let ticketEscBound = false;
+
 export function initTicketModal() {
   const modal = document.getElementById('ticketModal');
   const closeBtn = document.getElementById('ticketCloseBtn');
@@ -277,6 +279,15 @@ export function initTicketModal() {
   const sizeSel = document.getElementById('ticketSize');
   const protoSel = document.getElementById('ticketProtocol');
   if (closeBtn && modal) closeBtn.onclick = () => { modal.style.display = 'none'; };
+  if (!ticketEscBound && typeof document !== 'undefined' && document.addEventListener) {
+    ticketEscBound = true;
+    document.addEventListener('keydown', (e) => {
+      const m = document.getElementById('ticketModal');
+      if (e.key === 'Escape' && m && m.style.display !== 'none' && m.style.display !== '') {
+        m.style.display = 'none';
+      }
+    });
+  }
   if (printBtn) {
     printBtn.onclick = async () => {
       if (printBtn.disabled) return;
