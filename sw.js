@@ -1,8 +1,8 @@
-const CACHE_NAME = 'birria-muneco-v35';
+const CACHE_NAME = 'birria-muneco-v36';
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css',
+  './css/style.css?v=36',
   './js/main.js',
   './js/supabase.js',
   './js/kpis.js',
@@ -46,8 +46,11 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || e.request.url.includes('supabase.co')) return;
+  const req = e.request.url.startsWith(self.location.origin)
+    ? new Request(e.request, { cache: 'no-cache' })
+    : e.request;
   e.respondWith(
-    fetch(e.request)
+    fetch(req)
       .then((res) => {
         if (res && res.ok) {
           const clone = res.clone();
